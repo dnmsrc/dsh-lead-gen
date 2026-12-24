@@ -1,5 +1,26 @@
 # 更新记录
 
+## 0.3.1 — 2026-12-24
+
+技能自动就位，文档口径与实现对齐。
+
+### 新增
+
+- `lib/skill-install.js`：`ensureSkillInstalled()` 在插件加载时把技能同步到 `~/.agents/skills/douyin-comments`。内容一致跳过，不一致先备份再覆盖，失败不阻塞插件
+- `scripts/selftest-skill.mjs`：8 项自检（缺失安装 / 一致跳过 / 变更覆盖并备份）
+- `lead_gen_status` 增加 `skill` 字段，可直接看技能是否就位、是否最新
+
+### 变更
+
+- 文档订正：`human-review-42.json` 统一口径为「本地私有、`.gitignore` 屏蔽、不入库」。此前 CHANGELOG 说「已从仓库移除」、项目总览说「公开回归样本」，两处互相矛盾
+- 需求文档附录 A：「真实 DSH 进程加载插件」由 ⚠️ 仅契约层验证改为 ✅（sb-leadgen 沙箱已实装，4 个工具实调通过）
+
+### 验证
+
+- `node scripts/selftest-skill.mjs` 8 项全过
+- `node scripts/selftest-tools.mjs` 24 项全过
+- `node scripts/selfcheck.mjs` 全过
+
 ## 0.3.0 — 2026-12-24
 
 抓取能力接进插件，不再只有两个纯本地工具。
@@ -80,7 +101,7 @@
 
 ### 移除
 
-- `skills/douyin-comments/tests/human-review-42.json` 从仓库移除（含真实评论文本与期望评级，属业务资产）；其内容已并入私有 profile
+- `skills/douyin-comments/tests/human-review-42.json` 不再入库（含真实评论文本与期望评级，属业务资产）；文件保留本地用于自检，被 `.gitignore` 屏蔽，内容已并入私有 profile
 
 ### 验证
 
