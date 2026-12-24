@@ -35,3 +35,6 @@ WORKFLOW.md
 
 # ---- 图表工作区（成品已复制到 docs/diagrams/）----
 .archify/
+
+# 图表工具的校验产物（含本地绝对路径，每次重跑都会变）
+docs/diagrams/*.json
