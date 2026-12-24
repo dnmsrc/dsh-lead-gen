@@ -1,0 +1,4 @@
+# dsh-lead-gen 的挂载层：把插件插进 profile
+- insert:
+    - id: dsh-lead-gen
+      name: dsh-lead-gen

@@ -1,13 +1,46 @@
 {
   "name": "dsh-lead-gen",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "抖音评论获客线索筛选 · DSH 插件（当前已实现评论抓取与分类评级）",
-  "keywords": ["douyin", "dsh", "plugin", "lead-generation", "comment-analysis"],
+  "main": "./lib/index.js",
+  "description": "抖音获客助手 · 评论线索筛选 DSH 插件（规则可配置，分类与话术不入公开仓库）",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "douyin",
+    "lead-generation",
+    "comment-analysis"
+  ],
   "license": "MIT",
-  "engines": { "node": ">=18" },
+  "homepage": "https://github.com/dnmsrc/dsh-lead-gen#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dnmsrc/dsh-lead-gen.git"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "skills",
+    "scripts",
+    "docs",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.0 <0.4.0",
+    "node": ">=24.9.0"
+  },
   "scripts": {
+    "selfcheck": "node scripts/selfcheck.mjs",
     "install-skill": "node scripts/install-skill.mjs",
     "doctor": "node skills/douyin-comments/bin/doctor.mjs",
     "selftest:rating": "node skills/douyin-comments/bin/selftest-rating.mjs"

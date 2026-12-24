@@ -15,6 +15,10 @@ node_modules/
 .DS_Store
 Thumbs.db
 
+# ---- 业务规则与金标：用户私有资产，绝不入库 ----
+skills/douyin-comments/profiles/default.json
+skills/douyin-comments/tests/human-review-42.json
+
 # ---- 本地状态与零散导出 ----
 .local/
 抖音评论_*.csv
