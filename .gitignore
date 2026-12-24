@@ -1,0 +1,30 @@
+# ---- 数据与隐私：绝不入库 ----
+# 抓取产出（含真实用户昵称/UID/评论正文）
+产出/
+测试/
+out/
+
+# 浏览器登录态与档案（含 Cookie，泄露等于账号被盗）
+douyin-data/
+.runtime/
+**/_state/
+
+# ---- 运行时 ----
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# ---- 本地状态与零散导出 ----
+.local/
+抖音评论_*.csv
+抖音评论_*.xlsx
+
+# ---- 历史遗留（内容已并入 docs/，不入库避免两份漂移） ----
+douyin_comments.js
+WORKFLOW.md
+抖音评论抓取_技术验证报告.md
+
+# ---- 临时 ----
+*.tmp
+*-新.xlsx

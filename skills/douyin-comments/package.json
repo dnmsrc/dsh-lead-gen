@@ -1,0 +1,16 @@
+{
+  "name": "douyin-comments",
+  "version": "1.0.0",
+  "private": true,
+  "description": "抖音一级评论抓取与表格导出（零第三方依赖）",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "doctor": "node bin/doctor.mjs",
+    "login": "node bin/login.mjs",
+    "fetch": "node bin/fetch.mjs",
+    "export": "node bin/export.mjs",
+    "run": "node bin/run.mjs"
+  }
+}

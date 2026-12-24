@@ -1,0 +1,15 @@
+{
+  "name": "dsh-lead-gen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "抖音评论获客线索筛选 · DSH 插件（当前已实现评论抓取与分类评级）",
+  "keywords": ["douyin", "dsh", "plugin", "lead-generation", "comment-analysis"],
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "install-skill": "node scripts/install-skill.mjs",
+    "doctor": "node skills/douyin-comments/bin/doctor.mjs",
+    "selftest:rating": "node skills/douyin-comments/bin/selftest-rating.mjs"
+  }
+}
