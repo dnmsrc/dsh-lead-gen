@@ -35,12 +35,14 @@ Excel 表（人工审核 / 直接筛 S+A 跟进）
 
 ## 作为 DSH 插件
 
-本仓库同时是一个 DSH 插件包，向客户端注册两个纯本地工具：
+本仓库同时是一个 DSH 插件包，向客户端注册四个工具——两个纯本地、两个驱动浏览器：
 
-| 工具 | 作用 |
-|---|---|
-| `lead_gen_status` | 查看当前 profile、分类/评级体系、金标条数 |
-| `lead_gen_classify` | 对一批评论文本做分类与评级（不联网） |
+| 工具 | 作用 | 联网 |
+|---|---|---|
+| `lead_gen_status` | 查看当前 profile、分类/评级体系、金标条数 | 否 |
+| `lead_gen_classify` | 对一批评论文本做分类与评级 | 否 |
+| `lead_gen_fetch` | 一条链接跑完整流程：抓评论树 → 出总表 → 分类评级 → 产物自检 | 是 |
+| `lead_gen_batch` | 一批链接逐条跑，单条失败不中断 | 是 |
 
 ```bash
 git clone https://github.com/dnmsrc/dsh-lead-gen.git
@@ -49,7 +51,9 @@ node scripts/selfcheck.mjs                                   # 结构自检
 dsh plugin --profile sb-lead-gen add file:$PWD              # 装进沙箱 profile
 ```
 
-装好后在 DSH 里问「当前获客规则是什么」「帮我给这几条评论分类」即可触发。
+装好后在 DSH 里说「抓一下这个视频的评论 <链接>」「当前获客规则是什么」即可触发。
+
+两个抓取工具是 `bin/run.mjs` / `bin/batch.mjs` 的薄包装，与命令行走同一条链路、同一套金标回归。登录态与技能安装位共享，插件和命令行不会各自要求扫码。
 
 ---
 

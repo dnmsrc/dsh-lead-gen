@@ -1,6 +1,6 @@
 {
   "name": "dsh-lead-gen",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "main": "./lib/index.js",
@@ -41,6 +41,7 @@
   },
   "scripts": {
     "selfcheck": "node scripts/selfcheck.mjs",
+    "selftest:tools": "node scripts/selftest-tools.mjs",
     "install-skill": "node scripts/install-skill.mjs",
     "doctor": "node skills/douyin-comments/bin/doctor.mjs",
     "selftest:rating": "node skills/douyin-comments/bin/selftest-rating.mjs"

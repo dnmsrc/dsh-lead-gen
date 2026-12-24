@@ -6,7 +6,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { parseArgs, workspaceRoot, log, printResult, PKG_DIR } from '../lib/cli.mjs';
+import { parseArgs, workspaceRoot, log, printResult, PKG_DIR, nodeBin } from '../lib/cli.mjs';
 
 const args = parseArgs(process.argv);
 const raw = args.url || args.aweme || args._[0];
@@ -36,7 +36,7 @@ for (const k of ['no-replies', 'no-profile']) {
 
 function step(script, extra, label) {
   log('第 ' + label + ' 步：' + script);
-  const out = execFileSync(process.execPath, [path.join(PKG_DIR, 'bin', script), ...extra], {
+  const out = execFileSync(nodeBin(), [path.join(PKG_DIR, 'bin', script), ...extra], {
     encoding: 'utf8',
     stdio: ['inherit', 'pipe', 'inherit'],
     maxBuffer: 128 * 1024 * 1024,

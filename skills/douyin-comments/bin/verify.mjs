@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { parseArgs, log, printResult, PKG_DIR } from '../lib/cli.mjs';
+import { parseArgs, log, printResult, PKG_DIR, nodeBin } from '../lib/cli.mjs';
 import { readCsv } from '../lib/table.mjs';
 import { readXlsx } from '../lib/xlsxread.mjs';
 import { AWEME_ID, GOLDEN } from '../lib/golden.mjs';
@@ -25,7 +25,7 @@ const DV_COLS = ['C', 'X', 'Y', 'AB', 'AD'];
 
 function runSelftest(script, extra) {
   try {
-    const out = execFileSync(process.execPath, [path.join(PKG_DIR, 'bin', script), ...extra], {
+    const out = execFileSync(nodeBin(), [path.join(PKG_DIR, 'bin', script), ...extra], {
       encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
     });
     return JSON.parse(out.trim());

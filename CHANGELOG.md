@@ -1,5 +1,28 @@
 # 更新记录
 
+## 0.3.0 — 2026-12-24
+
+抓取能力接进插件，不再只有两个纯本地工具。
+
+### 新增
+
+- `lead_gen_fetch`：一条链接跑完整流程（预检 → 登录 → 抓取 → 出表 → 分类 → 自检），等价 `run.mjs`
+- `lead_gen_batch`：一批链接逐条跑，单条失败不中断，等价 `batch.mjs`
+- `scripts/selftest-tools.mjs`：工具契约自检，覆盖注册清单、纯本地工具真实执行、参数映射、缺参拒绝
+
+### 变更
+
+- **登录态共享**：`profileDir()` 增加「已安装技能位」查找。插件从仓库加载时直接复用 `~/.agents/skills/douyin-comments/.runtime`，不再要求重复扫码；`DOUYIN_PROFILE` 仍可覆盖
+- **子进程用真 node**：`nodeBin()` 取代 `process.execPath`。插件跑在 Electron 主进程里，`execPath` 指向 Harness 的 exe，直接拿来跑 `.mjs` 会启动一个 Electron 实例而不是执行脚本；`run.mjs` / `batch.mjs` / `verify.mjs` 全部改走 `nodeBin()`
+- **批量参数透传**：`buildBatchArgs` 补齐 `--no-replies` / `--no-profile` / `--reply-days` 等开关。此前漏传会让批量模式去抓 700 多个用户资料，一次跑 5 分钟以上
+- `selfcheck` 增加 4 个工具名与 `selftest-tools.mjs` 的存在性检查
+- 抓取类工具是 CLI 的薄包装，不复制判定逻辑，避免两套实现漂移
+
+### 验证
+
+- `node scripts/selftest-tools.mjs` 全绿
+- `node scripts/selfcheck.mjs` 全过
+
 ## 0.2.2 — 2026-12-24
 
 产物自检不再把「换了视频」误报成回归失败。

@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseArgs, workspaceRoot, outRoot, log, printResult, PKG_DIR, writeJson } from '../lib/cli.mjs';
+import { parseArgs, workspaceRoot, outRoot, log, printResult, PKG_DIR, writeJson, nodeBin } from '../lib/cli.mjs';
 
 const args = parseArgs(process.argv);
 const ws = workspaceRoot(args.out);
@@ -111,7 +111,7 @@ for (let i = 0; i < todo.length; i++) {
   let stderrTail = '';
   let parsed = null;
   try {
-    stdout = execFileSync(process.execPath, [path.join(PKG_DIR, 'bin', 'run.mjs'), '--url', input, '--out', ws, ...pass], {
+    stdout = execFileSync(nodeBin(), [path.join(PKG_DIR, 'bin', 'run.mjs'), '--url', input, '--out', ws, ...pass], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'inherit'],
       maxBuffer: 256 * 1024 * 1024,

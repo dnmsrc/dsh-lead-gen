@@ -42,10 +42,43 @@ export function outRoot(workspace) {
   return path.join(workspace, '产出');
 }
 
-/** 浏览器登录态目录：与产出目录解耦，清空产出不影响登录 */
+/**
+ * 浏览器登录态目录：与产出目录解耦，清空产出不影响登录。
+ * 查找顺序：DOUYIN_PROFILE → 已安装技能位的 .runtime（与技能共享同一份登录） → 包内 .runtime。
+ * 插件从仓库加载时 PKG_DIR 是仓库路径，靠第二条复用用户已经扫码的登录态，不会要求重复扫码。
+ */
 export function profileDir() {
   const env = process.env.DOUYIN_PROFILE;
-  return env ? path.resolve(env) : path.join(PKG_DIR, '.runtime', 'profile');
+  if (env) return path.resolve(env);
+  const home = process.env.USERPROFILE || process.env.HOME || '';
+  const inPkg = path.join(PKG_DIR, '.runtime', 'profile');
+  if (home) {
+    const installed = path.join(home, '.agents', 'skills', 'douyin-comments', '.runtime', 'profile');
+    if (installed !== inPkg && fs.existsSync(installed)) return installed;
+  }
+  return inPkg;
+}
+
+/**
+ * 真正的 node 可执行文件。
+ * DSH 插件跑在 Electron 主进程里，process.execPath 指向 Harness 的 exe；
+ * 直接拿它跑 .mjs 会启动一个 Electron 实例而不是执行脚本，所以子进程一律走这里。
+ */
+export function nodeBin() {
+  const env = process.env.DSH_NODE || process.env.NODE_BIN;
+  if (env && fs.existsSync(env)) return env;
+  if (/^node(\.exe)?$/i.test(path.basename(process.execPath))) return process.execPath;
+  const home = process.env.USERPROFILE || process.env.HOME || '';
+  if (home) {
+    const root = path.join(home, '.dsh', 'dsh-runtimes');
+    try {
+      for (const d of fs.readdirSync(root).sort()) {
+        const p = path.join(root, d, 'dependencies', 'node', 'bin', 'node.exe');
+        if (fs.existsSync(p)) return p;
+      }
+    } catch (e) { /* 没有就回退 */ }
+  }
+  return process.execPath;
 }
 
 export function ensureDir(p) {

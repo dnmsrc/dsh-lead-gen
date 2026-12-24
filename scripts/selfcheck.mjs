@@ -27,5 +27,12 @@ Array.isArray(pkg.files) && pkg.files.includes('cordis.patch.yml') ? ok('files �
 
 fs.existsSync(path.join(ROOT, 'skills/douyin-comments/profiles/example.json')) ? ok('skills/douyin-comments/profiles/example.json') : bad('缺少 example profile');
 
+// 插件注册的工具必须齐全：只有 status/classify 说明抓取能力没接上
+const toolsSrc = fs.readFileSync(path.join(ROOT, 'lib/tools.js'), 'utf8');
+for (const n of ['lead_gen_status', 'lead_gen_classify', 'lead_gen_fetch', 'lead_gen_batch']) {
+  toolsSrc.includes("'" + n + "'") ? ok('注册工具 ' + n) : bad('lib/tools.js 缺少工具 ' + n);
+}
+fs.existsSync(path.join(ROOT, 'scripts/selftest-tools.mjs')) ? ok('scripts/selftest-tools.mjs') : bad('缺少 scripts/selftest-tools.mjs');
+
 console.log(fails.length ? '\n[selfcheck] 失败 ' + fails.length + ' 项' : '\n[selfcheck] 全部通过');
 process.exitCode = fails.length ? 1 : 0;
