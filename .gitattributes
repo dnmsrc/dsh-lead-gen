@@ -1,0 +1,8 @@
+# 统一换行，避免 Windows 上 CRLF/LF 来回改写造成无意义 diff
+* text=auto eol=lf
+
+# 二进制：交给 Git 按原样处理
+*.png binary
+*.jpg binary
+*.xlsx binary
+*.zip binary
