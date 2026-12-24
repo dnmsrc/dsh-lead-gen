@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "2d754d4f-37fc-4926-b3a0-1d7451583097",
+  "status": "current",
+  "command": "deliver",
+  "type": "tree",
+  "input": "D:\\工作\\四川省人才研究协会唐老师项目\\ai获客功能研发\\.archify\\tree-usecase-20261224-1612\\candidate.json",
+  "output": "D:\\工作\\四川省人才研究协会唐老师项目\\ai获客功能研发\\docs\\diagrams\\完整工作流用例图.html",
+  "specification": {
+    "sha256": "fb888d4d6edfaef9333d6925413763b3beac2cc5907a502e02196581cc624ea6",
+    "bytes": 5932
+  },
+  "artifact": {
+    "sha256": "bf7c9e572bc0f8c65ac818b29da4943b666b3bc0ccce2f82bc644dcd48ca2838",
+    "bytes": 971240
+  }
+}

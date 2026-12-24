@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6344323e-0418-4234-b512-cf511a02185c",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\工作\\四川省人才研究协会唐老师项目\\ai获客功能研发\\.archify\\workflow-leadgen-20261224-1612\\candidate.json",
+  "output": "D:\\工作\\四川省人才研究协会唐老师项目\\ai获客功能研发\\docs\\diagrams\\业务操作流程图.html",
+  "specification": {
+    "sha256": "f6fa3ce52d13ad27866ec6e67ccf082df5bfe1e6769b286b59dcac72d29ce2f9",
+    "bytes": 8208
+  },
+  "artifact": {
+    "sha256": "770b38a11d8cea6dbb8aca71269e167a7aa60937aa8ba015195a6873a0f2e534",
+    "bytes": 953480
+  }
+}

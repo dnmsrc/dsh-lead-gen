@@ -6117,7 +6117,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="pulse-dot"></div>
         <h1>AI 获客助手 · 业务操作流程</h1>
       </div>
-      <p class="subtitle">从一条视频链接到一张可跟进的线索表：运营只做「给输入、扫一次码、复核」三件事</p>
+      <p class="subtitle">按业务顺序走完全链路：找视频 → 首次全量 → 之后游标增量 → 只对增量分类 → 只回该回的人 → 同步新回复 → 查看跟进</p>
     </div>
 
 
@@ -6127,9 +6127,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / 图版 04">
-      <svg viewBox="0 0 1041 776" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="">
+      <svg viewBox="0 0 1020 900" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="">
         <title id="archify-diagram-title">AI 获客助手 · 业务操作流程</title>
-        <desc id="archify-diagram-description">从一条视频链接到一张可跟进的线索表：运营只做「给输入、扫一次码、复核」三件事</desc>
+        <desc id="archify-diagram-description">按业务顺序走完全链路：找视频 → 首次全量 → 之后游标增量 → 只对增量分类 → 只回该回的人 → 同步新回复 → 查看跟进</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -6174,54 +6174,64 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Swimlanes -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="897" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="964" height="104" rx="10" class="c-lane" stroke-width="1"/>
         <text x="54" y="74" class="t-muted" font-size="10" font-weight="600">01 / 运营人</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="176" width="897" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="198" class="t-muted" font-size="10" font-weight="600">02 / DSH 客户端</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="176" width="964" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="198" class="t-muted" font-size="10" font-weight="600">02 / 回复与同步</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="300" width="897" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="322" class="t-muted" font-size="10" font-weight="600">03 / 插件能力层</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="300" width="964" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="322" class="t-muted" font-size="10" font-weight="600">03 / 数据与产出</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="424" width="897" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="446" class="t-muted" font-size="10" font-weight="600">04 / 产出与跟进</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="424" width="964" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="446" class="t-muted" font-size="10" font-weight="600">04 / DSH 客户端</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-4" x="40" y="548" width="897" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-4-exception" x="46" y="554" width="885" height="92" rx="8" class="c-security-group" stroke-width="1"/>
-        <text x="54" y="570" class="t-security" font-size="10" font-weight="600">EX / 需人工介入</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-4" x="40" y="548" width="964" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="570" class="t-muted" font-size="10" font-weight="600">05 / 插件能力层</text>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-5" x="40" y="672" width="964" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-5-exception" x="46" y="678" width="952" height="92" rx="8" class="c-security-group" stroke-width="1"/>
+        <text x="54" y="694" class="t-security" font-size="10" font-weight="600">EX / 需人工介入</text>
 
         <!-- Phase headers -->
         <path d="M 56 35 H 290" class="a-default phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
-        <rect x="139" y="27" width="68" height="16" rx="8" class="c-mask phase-chip"/>
-        <text x="173" y="38.5" class="t-muted" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">输入与预检</text>
-        <path d="M 338 35 H 581.6" class="a-emphasis phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
-        <rect x="425.8" y="27" width="68" height="16" rx="8" class="c-mask phase-chip"/>
-        <text x="459.8" y="38.5" class="t-backend" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">抓取与判定</text>
-        <path d="M 673.2 35 H 916.8000000000001" class="a-dashed phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
-        <rect x="761" y="27" width="68" height="16" rx="8" class="c-mask phase-chip"/>
-        <text x="795" y="38.5" class="t-messagebus" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">交付与复核</text>
+        <rect x="134.2" y="27" width="77.6" height="16" rx="8" class="c-mask phase-chip"/>
+        <text x="173" y="38.5" class="t-muted" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">配置与找视频</text>
+        <path d="M 364 35 H 641.6" class="a-emphasis phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
+        <rect x="468.8" y="27" width="68" height="16" rx="8" class="c-mask phase-chip"/>
+        <text x="502.8" y="38.5" class="t-backend" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">预检与抓取</text>
+        <path d="M 771.6 35 H 971.6" class="a-dashed phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
+        <rect x="818.4" y="27" width="106.39999999999999" height="16" rx="8" class="c-mask phase-chip"/>
+        <text x="871.6" y="38.5" class="t-messagebus" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">分类 · 回复 · 跟进</text>
 
         <!-- Workflow groups -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-0" x="326" y="586" width="100" height="62" rx="9" class="c-security-group" stroke-width="1"/>
-        <text x="336" y="584" class="t-security" font-size="7" font-weight="600">唯一人工环节</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-0" x="553.6" y="338" width="100" height="62" rx="9" class="c-lane" stroke-width="1"/>
+        <text x="563.6" y="336" class="t-messagebus" font-size="7" font-weight="600">增量游标</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-1" x="352" y="710" width="100" height="62" rx="9" class="c-security-group" stroke-width="1"/>
+        <text x="362" y="708" class="t-security" font-size="7" font-weight="600">唯一人工环节</text>
 
         <!-- Edge paths -->
-        <path data-edge-from="op" data-edge-to="chat" data-edge-label="粘贴链接 / 说出想法" data-edge-key="0" data-edge-id="e1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="140,119;252,119;252,217" d="M 140 119 L 244 119 Q 252 119 252 127 L 252 217" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="verify" data-edge-to="xlsx" data-edge-label="通过才交付" data-edge-key="1" data-edge-id="e10" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="924.8000000000001,243;978.8,243;978.8,491;924.8000000000001,491" d="M 924.8000000000001 243 L 970.8 243 Q 978.8 243 978.8 251 L 978.8 483 Q 978.8 491 970.8 491 L 924.8000000000001 491" class="a-emphasis" data-animate="edge" style="--step:7" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="xlsx" data-edge-to="review" data-edge-label="打开表筛选" data-edge-key="2" data-edge-id="e11" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="878.8000000000001,517;878.8000000000001,533;1024.8,533;1024.8,119;924.8000000000001,119" d="M 878.8000000000001 517 L 878.8000000000001 525 Q 878.8000000000001 533 886.8000000000001 533 L 1016.8 533 Q 1024.8 533 1024.8 525 L 1024.8 127 Q 1024.8 119 1016.8 119 L 924.8000000000001 119" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="plan1" data-edge-to="chat" data-edge-label="改判定标准" data-edge-key="3" data-edge-id="e13" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="140,243;206,243" d="M 140 243 L 206 243" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="chat" data-edge-to="preflight" data-edge-label="调用能力层" data-edge-key="4" data-edge-id="e2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="252,269;252,341" d="M 252 269 L 252 341" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="preflight" data-edge-to="session" data-edge-key="5" data-edge-id="e3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="298,367;330,367" d="M 298 367 L 330 367" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="session" data-edge-to="login" data-edge-label="登录态失效" data-edge-key="6" data-edge-id="e4" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="376,393;376,476;438,476;438,615;422,615" d="M 376 393 L 376 468 Q 376 476 384 476 L 430 476 Q 438 476 438 484 L 438 607 Q 438 615 430 615 L 422 615" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
-        <path data-edge-from="login" data-edge-to="session" data-edge-label="扫码完成" data-edge-key="7" data-edge-id="e5" data-composition-routing="workflow-v2-auto" data-edge-role="return" data-composition-points="330,615;314,615;314,476;352,476;352,393" d="M 330 615 L 322 615 Q 314 615 314 607 L 314 484 Q 314 476 322 476 L 344 476 Q 352 476 352 468 L 352 393" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
-        <path data-edge-from="session" data-edge-to="fetch" data-edge-label="带登录态请求" data-edge-key="8" data-edge-id="e6" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="422,367;497.6,367" d="M 422 367 L 497.6 367" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="fetch" data-edge-to="export" data-edge-label="原始返回留档" data-edge-key="9" data-edge-id="e7" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="589.6,367;665.2,367" d="M 589.6 367 L 665.2 367" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="export" data-edge-to="classify" data-edge-label="数据总线 CSV" data-edge-key="10" data-edge-id="e8" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="757.2,367;832.8000000000001,367" d="M 757.2 367 L 832.8000000000001 367" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="classify" data-edge-to="verify" data-edge-key="11" data-edge-id="e9" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="878.8000000000001,341;878.8000000000001,269" d="M 878.8000000000001 341 L 878.8000000000001 269" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="op" data-edge-to="ui1" data-edge-label="先配好标准" data-edge-key="0" data-edge-id="e1" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="48,119;32,119;32,544;94,544;94,517" d="M 48 119 L 40 119 Q 32 119 32 127 L 32 536 Q 32 544 40 544 L 86 544 Q 94 544 94 536 L 94 517" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="fetch" data-edge-to="cursor" data-edge-label="更新游标" data-edge-key="1" data-edge-id="e10" data-composition-routing="workflow-v2-auto" data-edge-role="return" data-composition-points="603.6,589;603.6,393" d="M 603.6 589 L 603.6 393" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="fetch" data-edge-to="classify" data-edge-label="原始留档 + 去重" data-edge-key="2" data-edge-id="e11" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="673.6,615;763.6,615" d="M 673.6 615 L 763.6 615" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="classify" data-edge-to="verify" data-edge-key="3" data-edge-id="e12" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="809.6,589;809.6,517" d="M 809.6 589 L 809.6 517" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="verify" data-edge-to="xlsx" data-edge-label="通过才交付" data-edge-key="4" data-edge-id="e13" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="809.6,465;809.6,393" d="M 809.6 465 L 809.6 393" class="a-emphasis" data-animate="edge" style="--step:7" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="xlsx" data-edge-to="review" data-edge-label="打开表筛选" data-edge-key="5" data-edge-id="e14" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="809.6,341;809.6,145" d="M 809.6 341 L 809.6 145" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="review" data-edge-to="reply" data-edge-label="按 S/A 筛人后回复" data-edge-key="6" data-edge-id="e15" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="833.6,145;833.6,166;933.6,166;933.6,217" d="M 833.6 145 L 833.6 158 Q 833.6 166 841.6 166 L 925.6 166 Q 933.6 166 933.6 174 L 933.6 217" class="a-emphasis" data-animate="edge" style="--step:9" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="reply" data-edge-to="sync" data-edge-label="发送记录落库" data-edge-key="7" data-edge-id="e16" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="933.6,269;933.6,341" d="M 933.6 269 L 933.6 341" class="a-dashed" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="sync" data-edge-to="ui2" data-edge-label="有新增才通知" data-edge-key="8" data-edge-id="e17" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="933.6,393;933.6,465" d="M 933.6 393 L 933.6 465" class="a-emphasis" data-animate="edge" style="--step:11" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="ui1" data-edge-to="chat" data-edge-label="改判定标准" data-edge-key="9" data-edge-id="e2" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="140,491;206,491" d="M 140 491 L 206 491" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="op" data-edge-to="chat" data-edge-label="说出想法 / 粘贴链接" data-edge-key="10" data-edge-id="e3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="140,126;252,126;252,465" d="M 140 126 L 244 126 Q 252 126 252 134 L 252 465" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="chat" data-edge-to="fn1" data-edge-label="调用 Fn1" data-edge-key="11" data-edge-id="e4" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="252,517;252,589" d="M 252 517 L 252 589" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="fn1" data-edge-to="urls" data-edge-label="输出链接清单" data-edge-key="12" data-edge-id="e5" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="314,615;335,615;335,367;356,367" d="M 314 615 L 327 615 Q 335 615 335 607 L 335 375 Q 335 367 343 367 L 356 367" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="urls" data-edge-to="session" data-edge-label="进入 Fn2" data-edge-key="13" data-edge-id="e6" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="402,393;402,589" d="M 402 393 L 402 589" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="session" data-edge-to="fetch" data-edge-label="带登录态请求" data-edge-key="14" data-edge-id="e7" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="458,615;533.6,615" d="M 458 615 L 533.6 615" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="session" data-edge-to="login" data-edge-label="登录态失效" data-edge-key="15" data-edge-id="e8" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="395,641;395,662;464,662;464,732;448,732" d="M 395 641 L 395 654 Q 395 662 403 662 L 456 662 Q 464 662 464 670 L 464 724 Q 464 732 456 732 L 448 732" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <path data-edge-from="login" data-edge-to="session" data-edge-label="扫码完成" data-edge-key="16" data-edge-id="e9" data-composition-routing="workflow-v2-auto" data-edge-role="return" data-composition-points="402,765;402,792;330,792;330,625;346,625" d="M 402 765 L 402 784 Q 402 792 394 792 L 338 792 Q 330 792 330 784 L 330 633 Q 330 625 338 625 L 346 625" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
 
         <!-- Nodes -->
-        <g id="node-op" data-node-id="op" data-node-label="运营人" tabindex="0" role="button" aria-label="聚焦运营人，给链接或说想法, 运营人 › 输入与预检" aria-pressed="false" data-node-kind="external" data-node-sublabel="给链接或说想法" data-node-context="运营人 › 输入与预检">
-          <title>运营人 · 给链接或说想法 · 运营人 › 输入与预检</title>
+        <g id="node-op" data-node-id="op" data-node-label="运营人" tabindex="0" role="button" aria-label="聚焦运营人，一句话想法或一条链接, 运营人 › 配置与找视频" aria-pressed="false" data-node-kind="external" data-node-sublabel="一句话想法或一条链接" data-node-context="运营人 › 配置与找视频">
+          <title>运营人 · 一句话想法或一条链接 · 运营人 › 配置与找视频</title>
           <rect x="48" y="93" width="92" height="52" rx="8" class="c-mask"/>
           <rect x="48" y="93" width="92" height="52" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(54 99) scale(0.6875)">
@@ -6229,204 +6239,283 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="94" y="114" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">运营人</text>
-          <text data-detail="context" x="94" y="131" class="t-muted" font-size="8" text-anchor="middle">给链接或说想法</text>
+          <text data-detail="context" x="94" y="131" class="t-muted" font-size="7" text-anchor="middle">一句话想法或一条链接</text>
         </g>
 
-        <g id="node-review" data-node-id="review" data-node-label="人工复核" tabindex="0" role="button" aria-label="聚焦人工复核，改「人工修正」列, 运营人 › 交付与复核" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="改「人工修正」列" data-node-context="运营人 › 交付与复核">
-          <title>人工复核 · 改「人工修正」列 · 运营人 › 交付与复核</title>
-          <rect x="832.8000000000001" y="93" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="832.8000000000001" y="93" width="92" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:9" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(838.8000000000001 99) scale(0.6875)">
+        <g id="node-review" data-node-id="review" data-node-label="人工复核" tabindex="0" role="button" aria-label="聚焦人工复核，改「人工修正」列, 运营人 › 分类 · 回复 · 跟进" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="改「人工修正」列" data-node-context="运营人 › 分类 · 回复 · 跟进">
+          <title>人工复核 · 改「人工修正」列 · 运营人 › 分类 · 回复 · 跟进</title>
+          <rect x="763.6" y="93" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="763.6" y="93" width="92" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:9" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(769.6 99) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="878.8000000000001" y="114" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">人工复核</text>
-          <text data-detail="context" x="878.8000000000001" y="131" class="t-muted" font-size="8" text-anchor="middle">改「人工修正」列</text>
+          <text data-node-label="" data-detail-anchor="" x="809.6" y="114" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">人工复核</text>
+          <text data-detail="context" x="809.6" y="131" class="t-muted" font-size="8" text-anchor="middle">改「人工修正」列</text>
         </g>
 
-        <g id="node-plan1" data-node-id="plan1" data-node-label="设置规则与话术" tabindex="0" role="button" aria-label="聚焦设置规则与话术，UI1 规划中, DSH 客户端 › 输入与预检" aria-pressed="false" data-node-kind="backend" data-node-sublabel="UI1 规划中" data-node-context="DSH 客户端 › 输入与预检">
-          <title>设置规则与话术 · UI1 规划中 · DSH 客户端 › 输入与预检</title>
-          <rect x="48" y="217" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="48" y="217" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(54 223) scale(0.6875)">
+        <g id="node-reply" data-node-id="reply" data-node-label="Fn3 挑人 + 话术回复" tabindex="0" role="button" aria-label="聚焦Fn3 挑人 + 话术回复，只回 S+A · 限速幂等, 回复与同步 › 分类 · 回复 · 跟进" aria-pressed="false" data-node-kind="backend" data-node-sublabel="只回 S+A · 限速幂等" data-node-context="回复与同步 › 分类 · 回复 · 跟进">
+          <title>Fn3 挑人 + 话术回复 · 只回 S+A · 限速幂等 · 回复与同步 › 分类 · 回复 · 跟进</title>
+          <rect x="871.6" y="217" width="124" height="52" rx="8" class="c-mask"/>
+          <rect x="871.6" y="217" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:10" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(877.6 223) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="94" y="248" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">设置规则与话术</text>
-          <text data-detail="context" x="94" y="262.6" class="t-muted" font-size="8" text-anchor="middle">UI1 规划中</text>
+          <text data-node-label="" data-detail-anchor="" x="933.6" y="248.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">Fn3 挑人 + 话术回复</text>
+          <text data-detail="context" x="933.6" y="262.9" class="t-muted" font-size="8" text-anchor="middle">只回 S+A · 限速幂等</text>
         </g>
 
-        <g id="node-chat" data-node-id="chat" data-node-label="对话下达" tabindex="0" role="button" aria-label="聚焦对话下达，自然语言即可, DSH 客户端 › 输入与预检" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="自然语言即可" data-node-context="DSH 客户端 › 输入与预检">
-          <title>对话下达 · 自然语言即可 · DSH 客户端 › 输入与预检</title>
-          <rect x="206" y="217" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="206" y="217" width="92" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(212 223) scale(0.6875)">
-            <rect x="2" y="3" width="12" height="10" rx="2"/>
-            <path d="M2 6.5h12"/>
-            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
-            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="252" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">对话下达</text>
-          <text data-detail="context" x="252" y="255" class="t-muted" font-size="8" text-anchor="middle">自然语言即可</text>
-        </g>
-
-        <g id="node-verify" data-node-id="verify" data-node-label="产物自检" tabindex="0" role="button" aria-label="聚焦产物自检，9 项全过才交付, DSH 客户端 › 交付与复核" aria-pressed="false" data-node-kind="backend" data-node-sublabel="9 项全过才交付" data-node-context="DSH 客户端 › 交付与复核">
-          <title>产物自检 · 9 项全过才交付 · DSH 客户端 › 交付与复核</title>
-          <rect x="832.8000000000001" y="217" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="832.8000000000001" y="217" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:7" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(838.8000000000001 223) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="878.8000000000001" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">产物自检</text>
-          <text data-detail="context" x="878.8000000000001" y="255" class="t-muted" font-size="8" text-anchor="middle">9 项全过才交付</text>
-        </g>
-
-        <g id="node-preflight" data-node-id="preflight" data-node-label="环境预检" tabindex="0" role="button" aria-label="聚焦环境预检，不启动浏览器, 插件能力层 › 输入与预检" aria-pressed="false" data-node-kind="backend" data-node-sublabel="不启动浏览器" data-node-context="插件能力层 › 输入与预检">
-          <title>环境预检 · 不启动浏览器 · 插件能力层 › 输入与预检</title>
-          <rect x="206" y="341" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="206" y="341" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(212 347) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="252" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">环境预检</text>
-          <text data-detail="context" x="252" y="379" class="t-muted" font-size="8" text-anchor="middle">不启动浏览器</text>
-        </g>
-
-        <g id="node-session" data-node-id="session" data-node-label="复用登录态" tabindex="0" role="button" aria-label="聚焦复用登录态，失效才弹窗, 插件能力层 › 抓取与判定" aria-pressed="false" data-node-kind="backend" data-node-sublabel="失效才弹窗" data-node-context="插件能力层 › 抓取与判定">
-          <title>复用登录态 · 失效才弹窗 · 插件能力层 › 抓取与判定</title>
-          <rect x="330" y="341" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="330" y="341" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(336 347) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="382" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">复用登录态</text>
-          <text data-detail="context" x="376" y="379" class="t-muted" font-size="8" text-anchor="middle">失效才弹窗</text>
-        </g>
-
-        <g id="node-fetch" data-node-id="fetch" data-node-label="抓评论树" tabindex="0" role="button" aria-label="聚焦抓评论树，全量 + 任意深度, 插件能力层 › 抓取与判定" aria-pressed="false" data-node-kind="backend" data-node-sublabel="全量 + 任意深度" data-node-context="插件能力层 › 抓取与判定">
-          <title>抓评论树 · 全量 + 任意深度 · 插件能力层 › 抓取与判定</title>
-          <rect x="497.6" y="341" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="497.6" y="341" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(503.6 347) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="543.6" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">抓评论树</text>
-          <text data-detail="context" x="543.6" y="379" class="t-muted" font-size="8" text-anchor="middle">全量 + 任意深度</text>
-        </g>
-
-        <g id="node-export" data-node-id="export" data-node-label="去重出表" tabindex="0" role="button" aria-label="聚焦去重出表，26 列总表, 插件能力层 › 交付与复核" aria-pressed="false" data-node-kind="backend" data-node-sublabel="26 列总表" data-node-context="插件能力层 › 交付与复核">
-          <title>去重出表 · 26 列总表 · 插件能力层 › 交付与复核</title>
-          <rect x="665.2" y="341" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="665.2" y="341" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:5" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(671.2 347) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="711.2" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">去重出表</text>
-          <text data-detail="context" x="711.2" y="379" class="t-muted" font-size="8" text-anchor="middle">26 列总表</text>
-        </g>
-
-        <g id="node-classify" data-node-id="classify" data-node-label="分类 + 评级" tabindex="0" role="button" aria-label="聚焦分类 + 评级，profile 驱动, 插件能力层 › 交付与复核" aria-pressed="false" data-node-kind="backend" data-node-sublabel="profile 驱动" data-node-context="插件能力层 › 交付与复核">
-          <title>分类 + 评级 · profile 驱动 · 插件能力层 › 交付与复核</title>
-          <rect x="832.8000000000001" y="341" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="832.8000000000001" y="341" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(838.8000000000001 347) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="878.8000000000001" y="373.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">分类 + 评级</text>
-          <text data-detail="context" x="878.8000000000001" y="388.1" class="t-muted" font-size="8" text-anchor="middle">profile 驱动</text>
-        </g>
-
-        <g id="node-xlsx" data-node-id="xlsx" data-node-label="分类 Excel" tabindex="0" role="button" aria-label="聚焦分类 Excel，8 工作表 + 下拉, 产出与跟进 › 交付与复核" aria-pressed="false" data-node-kind="database" data-node-sublabel="8 工作表 + 下拉" data-node-context="产出与跟进 › 交付与复核">
-          <title>分类 Excel · 8 工作表 + 下拉 · 产出与跟进 › 交付与复核</title>
-          <rect x="832.8000000000001" y="465" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="832.8000000000001" y="465" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step:8" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(838.8000000000001 471) scale(0.6875)">
+        <g id="node-urls" data-node-id="urls" data-node-label="候选链接清单" tabindex="0" role="button" aria-label="聚焦候选链接清单，格式 = batch 输入, 数据与产出 › 预检与抓取" aria-pressed="false" data-node-kind="database" data-node-sublabel="格式 = batch 输入" data-node-context="数据与产出 › 预检与抓取">
+          <title>候选链接清单 · 格式 = batch 输入 · 数据与产出 › 预检与抓取</title>
+          <rect x="356" y="341" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="356" y="341" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(362 347) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="884.8000000000001" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">分类 Excel</text>
-          <text data-detail="context" x="878.8000000000001" y="503" class="t-muted" font-size="8" text-anchor="middle">8 工作表 + 下拉</text>
+          <text data-node-label="" data-detail-anchor="" x="402" y="373.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">候选链接清单</text>
+          <text data-detail="context" x="402" y="388.1" class="t-muted" font-size="8" text-anchor="middle">格式 = batch 输入</text>
         </g>
 
-        <g id="node-login" data-node-id="login" data-node-label="扫码登录" tabindex="0" role="button" aria-label="聚焦扫码登录，约 20 天一次, 需人工介入 › 唯一人工环节 › 抓取与判定" aria-pressed="false" data-node-kind="security" data-node-sublabel="约 20 天一次" data-node-context="需人工介入 › 唯一人工环节 › 抓取与判定">
-          <title>扫码登录 · 约 20 天一次 · 需人工介入 › 唯一人工环节 › 抓取与判定</title>
-          <rect x="330" y="589" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="330" y="589" width="92" height="52" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(336 595) scale(0.6875)">
+        <g id="node-cursor" data-node-id="cursor" data-node-label="增量游标" tabindex="0" role="button" aria-label="聚焦增量游标，上次拉到的最后一条, 数据与产出 › 增量游标 › 预检与抓取" aria-pressed="false" data-node-kind="database" data-node-sublabel="上次拉到的最后一条" data-node-context="数据与产出 › 增量游标 › 预检与抓取">
+          <title>增量游标 · 上次拉到的最后一条 · 数据与产出 › 增量游标 › 预检与抓取</title>
+          <rect x="557.6" y="341" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="557.6" y="341" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(563.6 347) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="603.6" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">增量游标</text>
+          <text data-detail="context" x="603.6" y="379" class="t-muted" font-size="7.7" text-anchor="middle">上次拉到的最后一条</text>
+        </g>
+
+        <g id="node-xlsx" data-node-id="xlsx" data-node-label="分类 Excel" tabindex="0" role="button" aria-label="聚焦分类 Excel，8 工作表 + 下拉, 数据与产出 › 分类 · 回复 · 跟进" aria-pressed="false" data-node-kind="database" data-node-sublabel="8 工作表 + 下拉" data-node-context="数据与产出 › 分类 · 回复 · 跟进">
+          <title>分类 Excel · 8 工作表 + 下拉 · 数据与产出 › 分类 · 回复 · 跟进</title>
+          <rect x="763.6" y="341" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="763.6" y="341" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step:8" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(769.6 347) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="815.6" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">分类 Excel</text>
+          <text data-detail="context" x="809.6" y="379" class="t-muted" font-size="8" text-anchor="middle">8 工作表 + 下拉</text>
+        </g>
+
+        <g id="node-sync" data-node-id="sync" data-node-label="Fn4 增量同步" tabindex="0" role="button" aria-label="聚焦Fn4 增量同步，从上次拉取位置查, 数据与产出 › 分类 · 回复 · 跟进" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="从上次拉取位置查" data-node-context="数据与产出 › 分类 · 回复 · 跟进">
+          <title>Fn4 增量同步 · 从上次拉取位置查 · 数据与产出 › 分类 · 回复 · 跟进</title>
+          <rect x="887.6" y="341" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="887.6" y="341" width="92" height="52" rx="8" class="c-messagebus" data-animate="node" style="--step:11" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(893.6 347) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="933.6" y="373.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Fn4 增量同步</text>
+          <text data-detail="context" x="933.6" y="388.1" class="t-muted" font-size="8" text-anchor="middle">从上次拉取位置查</text>
+        </g>
+
+        <g id="node-ui1" data-node-id="ui1" data-node-label="UI1 设置" tabindex="0" role="button" aria-label="聚焦UI1 设置，账号 · 细则 · 话术, DSH 客户端 › 配置与找视频" aria-pressed="false" data-node-kind="backend" data-node-sublabel="账号 · 细则 · 话术" data-node-context="DSH 客户端 › 配置与找视频">
+          <title>UI1 设置 · 账号 · 细则 · 话术 · DSH 客户端 › 配置与找视频</title>
+          <rect x="48" y="465" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="48" y="465" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(54 471) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="94" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">UI1 设置</text>
+          <text data-detail="context" x="94" y="503" class="t-muted" font-size="7.7" text-anchor="middle">账号 · 细则 · 话术</text>
+        </g>
+
+        <g id="node-chat" data-node-id="chat" data-node-label="对话下达" tabindex="0" role="button" aria-label="聚焦对话下达，自然语言即可, DSH 客户端 › 配置与找视频" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="自然语言即可" data-node-context="DSH 客户端 › 配置与找视频">
+          <title>对话下达 · 自然语言即可 · DSH 客户端 › 配置与找视频</title>
+          <rect x="206" y="465" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="206" y="465" width="92" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(212 471) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="252" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">对话下达</text>
+          <text data-detail="context" x="252" y="503" class="t-muted" font-size="8" text-anchor="middle">自然语言即可</text>
+        </g>
+
+        <g id="node-verify" data-node-id="verify" data-node-label="产物自检" tabindex="0" role="button" aria-label="聚焦产物自检，9 项全过才交付, DSH 客户端 › 分类 · 回复 · 跟进" aria-pressed="false" data-node-kind="backend" data-node-sublabel="9 项全过才交付" data-node-context="DSH 客户端 › 分类 · 回复 · 跟进">
+          <title>产物自检 · 9 项全过才交付 · DSH 客户端 › 分类 · 回复 · 跟进</title>
+          <rect x="763.6" y="465" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="763.6" y="465" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(769.6 471) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="809.6" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">产物自检</text>
+          <text data-detail="context" x="809.6" y="503" class="t-muted" font-size="8" text-anchor="middle">9 项全过才交付</text>
+        </g>
+
+        <g id="node-ui2" data-node-id="ui2" data-node-label="UI2 查看" tabindex="0" role="button" aria-label="聚焦UI2 查看，待回复 / 对方已回, DSH 客户端 › 分类 · 回复 · 跟进" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="待回复 / 对方已回" data-node-context="DSH 客户端 › 分类 · 回复 · 跟进">
+          <title>UI2 查看 · 待回复 / 对方已回 · DSH 客户端 › 分类 · 回复 · 跟进</title>
+          <rect x="887.6" y="465" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="887.6" y="465" width="92" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(893.6 471) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="933.6" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">UI2 查看</text>
+          <text data-detail="context" x="933.6" y="503" class="t-muted" font-size="8" text-anchor="middle">待回复 / 对方已回</text>
+        </g>
+
+        <g id="node-fn1" data-node-id="fn1" data-node-label="Fn1 想法 → 候选链接" tabindex="0" role="button" aria-label="聚焦Fn1 想法 → 候选链接，搜索词 + 初筛 + 打分, 插件能力层 › 配置与找视频" aria-pressed="false" data-node-kind="backend" data-node-sublabel="搜索词 + 初筛 + 打分" data-node-context="插件能力层 › 配置与找视频">
+          <title>Fn1 想法 → 候选链接 · 搜索词 + 初筛 + 打分 · 插件能力层 › 配置与找视频</title>
+          <rect x="190" y="589" width="124" height="52" rx="8" class="c-mask"/>
+          <rect x="190" y="589" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(196 595) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="252" y="620.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">Fn1 想法 → 候选链接</text>
+          <text data-detail="context" x="252" y="634.9" class="t-muted" font-size="8" text-anchor="middle">搜索词 + 初筛 + 打分</text>
+        </g>
+
+        <g id="node-session" data-node-id="session" data-node-label="预检 + 复用登录态" tabindex="0" role="button" aria-label="聚焦预检 + 复用登录态，失效才弹窗扫码, 插件能力层 › 预检与抓取" aria-pressed="false" data-node-kind="backend" data-node-sublabel="失效才弹窗扫码" data-node-context="插件能力层 › 预检与抓取">
+          <title>预检 + 复用登录态 · 失效才弹窗扫码 · 插件能力层 › 预检与抓取</title>
+          <rect x="346" y="589" width="112" height="52" rx="8" class="c-mask"/>
+          <rect x="346" y="589" width="112" height="52" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(352 595) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="402" y="620.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">预检 + 复用登录态</text>
+          <text data-detail="context" x="402" y="634.9" class="t-muted" font-size="8" text-anchor="middle">失效才弹窗扫码</text>
+        </g>
+
+        <g id="node-fetch" data-node-id="fetch" data-node-label="Fn2 抓评论树" tabindex="0" role="button" aria-label="聚焦Fn2 抓评论树，首次全量 / 之后只取游标之后, 插件能力层 › 预检与抓取" aria-pressed="false" data-node-kind="backend" data-node-sublabel="首次全量 / 之后只取游标之后" data-node-context="插件能力层 › 预检与抓取">
+          <title>Fn2 抓评论树 · 首次全量 / 之后只取游标之后 · 插件能力层 › 预检与抓取</title>
+          <rect x="533.6" y="589" width="140" height="52" rx="8" class="c-mask"/>
+          <rect x="533.6" y="589" width="140" height="52" rx="8" class="c-backend" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(539.6 595) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="603.6" y="610" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Fn2 抓评论树</text>
+          <text data-detail="context" x="603.6" y="627" class="t-muted" font-size="8" text-anchor="middle">首次全量 / 之后只取游标之后</text>
+        </g>
+
+        <g id="node-classify" data-node-id="classify" data-node-label="分类 + 评级" tabindex="0" role="button" aria-label="聚焦分类 + 评级，只跑本次增量, 插件能力层 › 分类 · 回复 · 跟进" aria-pressed="false" data-node-kind="backend" data-node-sublabel="只跑本次增量" data-node-context="插件能力层 › 分类 · 回复 · 跟进">
+          <title>分类 + 评级 · 只跑本次增量 · 插件能力层 › 分类 · 回复 · 跟进</title>
+          <rect x="763.6" y="589" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="763.6" y="589" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(769.6 595) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="809.6" y="621.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">分类 + 评级</text>
+          <text data-detail="context" x="809.6" y="636.1" class="t-muted" font-size="8" text-anchor="middle">只跑本次增量</text>
+        </g>
+
+        <g id="node-login" data-node-id="login" data-node-label="扫码登录" tabindex="0" role="button" aria-label="聚焦扫码登录，约 20 天一次, 需人工介入 › 唯一人工环节 › 预检与抓取" aria-pressed="false" data-node-kind="security" data-node-sublabel="约 20 天一次" data-node-context="需人工介入 › 唯一人工环节 › 预检与抓取">
+          <title>扫码登录 · 约 20 天一次 · 需人工介入 › 唯一人工环节 › 预检与抓取</title>
+          <rect x="356" y="713" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="356" y="713" width="92" height="52" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(362 719) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="376" y="610" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">扫码登录</text>
-          <text data-detail="context" x="376" y="627" class="t-muted" font-size="8" text-anchor="middle">约 20 天一次</text>
+          <text data-node-label="" data-detail-anchor="" x="402" y="734" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">扫码登录</text>
+          <text data-detail="context" x="402" y="751" class="t-muted" font-size="8" text-anchor="middle">约 20 天一次</text>
         </g>
 
         <!-- Edge labels -->
-        <g data-detail="context" data-edge-from="op" data-edge-to="chat" data-edge-label="粘贴链接 / 说出想法" data-edge-key="0" data-edge-id="e1">
-          <rect x="145.4" y="99" width="101.2" height="14" rx="3" class="c-mask"/>
-          <text x="196" y="109" class="t-edge-emphasis" font-size="8" text-anchor="middle">粘贴链接 / 说出想法</text>
+        <g data-detail="context" data-edge-from="op" data-edge-to="ui1" data-edge-label="先配好标准" data-edge-key="0" data-edge-id="e1">
+          <rect x="34" y="524" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="63" y="534" class="t-edge-dashed" font-size="8" text-anchor="middle">先配好标准</text>
         </g>
-        <g data-detail="context" data-edge-from="verify" data-edge-to="xlsx" data-edge-label="通过才交付" data-edge-key="1" data-edge-id="e10">
-          <rect x="922.8" y="223" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="951.8" y="233" class="t-edge-emphasis" font-size="8" text-anchor="middle">通过才交付</text>
+        <g data-detail="context" data-edge-from="fetch" data-edge-to="cursor" data-edge-label="更新游标" data-edge-key="1" data-edge-id="e10">
+          <rect x="579.4" y="481" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="603.6" y="491" class="t-edge-dashed" font-size="8" text-anchor="middle">更新游标</text>
         </g>
-        <g data-detail="context" data-edge-from="xlsx" data-edge-to="review" data-edge-label="打开表筛选" data-edge-key="2" data-edge-id="e11">
-          <rect x="922.8" y="513" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="951.8" y="523" class="t-muted" font-size="8" text-anchor="middle">打开表筛选</text>
-        </g>
-        <g data-detail="context" data-edge-from="plan1" data-edge-to="chat" data-edge-label="改判定标准" data-edge-key="3" data-edge-id="e13">
-          <rect x="144" y="223" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="173" y="233" class="t-edge-dashed" font-size="8" text-anchor="middle">改判定标准</text>
-        </g>
-        <g data-detail="context" data-edge-from="chat" data-edge-to="preflight" data-edge-label="调用能力层" data-edge-key="4" data-edge-id="e2">
-          <rect x="223" y="295" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="252" y="305" class="t-muted" font-size="8" text-anchor="middle">调用能力层</text>
+        <g data-detail="context" data-edge-from="fetch" data-edge-to="classify" data-edge-label="原始留档 + 去重" data-edge-key="2" data-edge-id="e11">
+          <rect x="677.6" y="595" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="718.6" y="605" class="t-muted" font-size="8" text-anchor="middle">原始留档 + 去重</text>
         </g>
 
-        <g data-detail="context" data-edge-from="session" data-edge-to="login" data-edge-label="登录态失效" data-edge-key="6" data-edge-id="e4">
-          <rect x="378" y="456" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="407" y="466" class="t-edge-security" font-size="8" text-anchor="middle">登录态失效</text>
+        <g data-detail="context" data-edge-from="verify" data-edge-to="xlsx" data-edge-label="通过才交付" data-edge-key="4" data-edge-id="e13">
+          <rect x="780.6" y="419" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="809.6" y="429" class="t-edge-emphasis" font-size="8" text-anchor="middle">通过才交付</text>
         </g>
-        <g data-detail="context" data-edge-from="login" data-edge-to="session" data-edge-label="扫码完成" data-edge-key="7" data-edge-id="e5">
-          <rect x="308.8" y="456" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="333" y="466" class="t-edge-security" font-size="8" text-anchor="middle">扫码完成</text>
+        <g data-detail="context" data-edge-from="xlsx" data-edge-to="review" data-edge-label="打开表筛选" data-edge-key="5" data-edge-id="e14">
+          <rect x="780.6" y="233" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="809.6" y="243" class="t-muted" font-size="8" text-anchor="middle">打开表筛选</text>
         </g>
-        <g data-detail="context" data-edge-from="session" data-edge-to="fetch" data-edge-label="带登录态请求" data-edge-key="8" data-edge-id="e6">
-          <rect x="426" y="347" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="459.8" y="357" class="t-muted" font-size="8" text-anchor="middle">带登录态请求</text>
+        <g data-detail="context" data-edge-from="review" data-edge-to="reply" data-edge-label="按 S/A 筛人后回复" data-edge-key="6" data-edge-id="e15">
+          <rect x="837.8000000000001" y="146" width="91.6" height="14" rx="3" class="c-mask"/>
+          <text x="883.6" y="156" class="t-edge-emphasis" font-size="8" text-anchor="middle">按 S/A 筛人后回复</text>
         </g>
-        <g data-detail="context" data-edge-from="fetch" data-edge-to="export" data-edge-label="原始返回留档" data-edge-key="9" data-edge-id="e7">
-          <rect x="593.6000000000001" y="347" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="627.4000000000001" y="357" class="t-muted" font-size="8" text-anchor="middle">原始返回留档</text>
+        <g data-detail="context" data-edge-from="reply" data-edge-to="sync" data-edge-label="发送记录落库" data-edge-key="7" data-edge-id="e16">
+          <rect x="899.8000000000001" y="295" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="933.6" y="305" class="t-edge-dashed" font-size="8" text-anchor="middle">发送记录落库</text>
         </g>
-        <g data-detail="context" data-edge-from="export" data-edge-to="classify" data-edge-label="数据总线 CSV" data-edge-key="10" data-edge-id="e8">
-          <rect x="761.2" y="347" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="795" y="357" class="t-muted" font-size="8" text-anchor="middle">数据总线 CSV</text>
+        <g data-detail="context" data-edge-from="sync" data-edge-to="ui2" data-edge-label="有新增才通知" data-edge-key="8" data-edge-id="e17">
+          <rect x="899.8000000000001" y="419" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="933.6" y="429" class="t-edge-emphasis" font-size="8" text-anchor="middle">有新增才通知</text>
         </g>
-
+        <g data-detail="context" data-edge-from="ui1" data-edge-to="chat" data-edge-label="改判定标准" data-edge-key="9" data-edge-id="e2">
+          <rect x="144" y="471" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="173" y="481" class="t-edge-dashed" font-size="8" text-anchor="middle">改判定标准</text>
+        </g>
+        <g data-detail="context" data-edge-from="op" data-edge-to="chat" data-edge-label="说出想法 / 粘贴链接" data-edge-key="10" data-edge-id="e3">
+          <rect x="145.4" y="106" width="101.2" height="14" rx="3" class="c-mask"/>
+          <text x="196" y="116" class="t-edge-emphasis" font-size="8" text-anchor="middle">说出想法 / 粘贴链接</text>
+        </g>
+        <g data-detail="context" data-edge-from="chat" data-edge-to="fn1" data-edge-label="调用 Fn1" data-edge-key="11" data-edge-id="e4">
+          <rect x="227.8" y="543" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="252" y="553" class="t-muted" font-size="8" text-anchor="middle">调用 Fn1</text>
+        </g>
+        <g data-detail="context" data-edge-from="fn1" data-edge-to="urls" data-edge-label="输出链接清单" data-edge-key="12" data-edge-id="e5">
+          <rect x="301.2" y="481" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="335" y="491" class="t-edge-emphasis" font-size="8" text-anchor="middle">输出链接清单</text>
+        </g>
+        <g data-detail="context" data-edge-from="urls" data-edge-to="session" data-edge-label="进入 Fn2" data-edge-key="13" data-edge-id="e6">
+          <rect x="377.8" y="481" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="402" y="491" class="t-edge-emphasis" font-size="8" text-anchor="middle">进入 Fn2</text>
+        </g>
+        <g data-detail="context" data-edge-from="session" data-edge-to="fetch" data-edge-label="带登录态请求" data-edge-key="14" data-edge-id="e7">
+          <rect x="462" y="595" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="495.8" y="605" class="t-muted" font-size="8" text-anchor="middle">带登录态请求</text>
+        </g>
+        <g data-detail="context" data-edge-from="session" data-edge-to="login" data-edge-label="登录态失效" data-edge-key="15" data-edge-id="e8">
+          <rect x="400.5" y="642" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="429.5" y="652" class="t-edge-security" font-size="8" text-anchor="middle">登录态失效</text>
+        </g>
+        <g data-detail="context" data-edge-from="login" data-edge-to="session" data-edge-label="扫码完成" data-edge-key="16" data-edge-id="e9">
+          <rect x="341.8" y="772" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="366" y="782" class="t-edge-security" font-size="8" text-anchor="middle">扫码完成</text>
+        </g>
 
         <!-- Legend -->
         <g data-legend="" data-legend-bridge="">
-          <text x="20" y="676" class="t-primary" font-size="12" font-weight="650">图例</text>
-          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="用户界面" data-legend-x="20" data-legend-baseline="696" data-legend-width="81">
-            <rect x="20" y="688" width="14" height="9" rx="2" class="c-frontend" stroke-width="1"/>
-            <text x="42" y="696" class="t-muted" font-size="7.5" font-weight="500">用户界面</text>
+          <text x="20" y="800" class="t-primary" font-size="12" font-weight="650">图例</text>
+          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="用户界面" data-legend-x="20" data-legend-baseline="820" data-legend-width="81">
+            <rect x="20" y="812" width="14" height="9" rx="2" class="c-frontend" stroke-width="1"/>
+            <text x="42" y="820" class="t-muted" font-size="7.5" font-weight="500">用户界面</text>
           </g>
-          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Agent 逻辑" data-legend-x="108" data-legend-baseline="696" data-legend-width="90">
-            <rect x="108" y="688" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
-            <text x="130" y="696" class="t-muted" font-size="7.5" font-weight="500">Agent 逻辑</text>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Agent 逻辑" data-legend-x="108" data-legend-baseline="820" data-legend-width="90">
+            <rect x="108" y="812" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
+            <text x="130" y="820" class="t-muted" font-size="7.5" font-weight="500">Agent 逻辑</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="策略" data-legend-x="205" data-legend-baseline="696" data-legend-width="62">
-            <rect x="205" y="688" width="14" height="9" rx="2" class="c-security" stroke-width="1"/>
-            <text x="227" y="696" class="t-muted" font-size="7.5" font-weight="500">策略</text>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="策略" data-legend-x="205" data-legend-baseline="820" data-legend-width="62">
+            <rect x="205" y="812" width="14" height="9" rx="2" class="c-security" stroke-width="1"/>
+            <text x="227" y="820" class="t-muted" font-size="7.5" font-weight="500">策略</text>
           </g>
-          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="上下文 / 追踪" data-legend-x="274" data-legend-baseline="696" data-legend-width="104">
-            <rect x="274" y="688" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
-            <text x="296" y="696" class="t-muted" font-size="7.5" font-weight="500">上下文 / 追踪</text>
+          <g data-legend-semantic-kind="messagebus" data-legend-kind="messagebus" data-legend-label="工具操作" data-legend-x="274" data-legend-baseline="820" data-legend-width="81">
+            <rect x="274" y="812" width="14" height="9" rx="2" class="c-messagebus" stroke-width="1"/>
+            <text x="296" y="820" class="t-muted" font-size="7.5" font-weight="500">工具操作</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="外部系统" data-legend-x="385" data-legend-baseline="696" data-legend-width="81">
-            <rect x="385" y="688" width="14" height="9" rx="2" class="c-external" stroke-width="1"/>
-            <text x="407" y="696" class="t-muted" font-size="7.5" font-weight="500">外部系统</text>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="上下文 / 追踪" data-legend-x="362" data-legend-baseline="820" data-legend-width="104">
+            <rect x="362" y="812" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
+            <text x="384" y="820" class="t-muted" font-size="7.5" font-weight="500">上下文 / 追踪</text>
+          </g>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="外部系统" data-legend-x="473" data-legend-baseline="820" data-legend-width="81">
+            <rect x="473" y="812" width="14" height="9" rx="2" class="c-external" stroke-width="1"/>
+            <text x="495" y="820" class="t-muted" font-size="7.5" font-weight="500">外部系统</text>
           </g>
         </g>
       </svg>
@@ -6631,36 +6720,50 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>只有三个环节要人</h3>
+          <h3>抓取节奏：全量一次，之后增量</h3>
         </div>
         <ul>
-          <li>给输入：链接或一句话想法</li>
-          <li>扫码：约 20 天失效一次</li>
-          <li>复核：在 Excel 里改「人工修正」列</li>
+          <li>首次 mode=full 全量入库，同时落游标</li>
+          <li>之后 mode=increment 只取游标之后的新增</li>
+          <li>分类只跑本次增量，出增量分类表</li>
+          <li>只对需回复的分类（默认 S+A）发起回复</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot emerald"></div>
-          <h3>其余全归代码</h3>
+          <h3>只回该回的人</h3>
         </div>
         <ul>
-          <li>翻页、去重、字段映射、统计、命名</li>
-          <li>分类与评级是确定性规则，跑几次都一样</li>
-          <li>产物自检不通过不交付</li>
+          <li>挑人门槛来自 profile，改标准不改代码</li>
+          <li>幂等：同一条评论发送前先查历史</li>
+          <li>演练模式先出清单，人工过目再发</li>
+          <li>限速必须比抓取更保守，否则账号直接废</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot rose"></div>
+          <h3>Fn4 的增量起点</h3>
+        </div>
+        <ul>
+          <li>起点 = 上一次拉取到的位置（游标）</li>
+          <li>不是「我回复过的评论」，那会漏掉拉过没回的</li>
+          <li>同一条回复只通知一次，空结果不打扰</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot amber"></div>
           <h3>当前实测</h3>
         </div>
         <ul>
           <li>229 行评论，8 个工作表</li>
           <li>评级 S=64 / A=65，需跟进 129 条</li>
-          <li>金标 126 + 42 条均 100%</li>
+          <li>分类金标 126、评级金标 42，均 100%</li>
         </ul>
       </div>
     </div>

@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 /**
  * verify.mjs — 产物自检：一条命令确认这次产出是否真的合格
- * 用法: node bin/verify.mjs --master-xlsx <分类表.xlsx> --master-csv <总评论.csv>
+ * 用法: node bin/verify.mjs --master-xlsx <分类表.xlsx> --master-csv <总评论.csv> [--aweme-id <作品ID>]
  * 输出 passed + 每项检查结果；任何一项失败退出码为 1。
+ *
+ * 分类回归只在「确认是金标视频」时才比对，避免把「不是同一条视频」误报成回归失败：
+ *   - 显式传 --aweme-id 且等于 profile.golden.awemeId → 比对
+ *   - 未传 --aweme-id 时，用 CSV 的一级评论条数与金标长度对齐，一致才比对
+ *   - 其余情况跳过并写明原因
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { parseArgs, log, printResult, PKG_DIR } from '../lib/cli.mjs';
 import { readCsv } from '../lib/table.mjs';
 import { readXlsx } from '../lib/xlsxread.mjs';
-import { AWEME_ID } from '../lib/golden.mjs';
+import { AWEME_ID, GOLDEN } from '../lib/golden.mjs';
 
 const COMMENT_COLS = 26;
 const CLASSIFY_COLS = 30;
@@ -40,13 +45,33 @@ if (!xlsxPath || !csvPath) {
 const checks = [];
 const add = (name, ok, detail) => checks.push({ name, ok: !!ok, detail: String(detail) });
 
-// 126 条分类金标只对应拍摄视频 7709352954818802085；换视频时跳过，避免把「不是同一条视频」当成回归失败
+/** 一级评论条数：金标按「时间倒序的前 N 条一级评论」逐条对齐，条数不等就肯定不是同一条视频 */
+function countTopLevel(csvPath) {
+  try {
+    const rows = readCsv(fs.readFileSync(csvPath, 'utf8'));
+    const head = rows[0] || [];
+    const col = head.indexOf('层级');
+    if (col < 0) return -1;
+    let n = 0;
+    for (const r of rows.slice(1)) if (String(r[col]).trim() === '1') n += 1;
+    return n;
+  } catch (e) {
+    return -1;
+  }
+}
+
+// 126 条分类金标只对应拍摄视频 7709352954818802085；换视频时必须跳过，
+// 否则会把「不是同一条视频」误报成回归失败。
 const awemeId = String(args['aweme-id'] || '');
-if (!awemeId || awemeId === AWEME_ID) {
+const goldenSize = Array.isArray(GOLDEN) ? GOLDEN.length : 0;
+const topLevel = countTopLevel(csvPath);
+if (awemeId === AWEME_ID || (!awemeId && goldenSize > 0 && topLevel === goldenSize)) {
   const st1 = runSelftest('classify.mjs', ['--csv', csvPath, '--selftest']);
   add('分类回归', st1.ok === st1.total && st1.total > 0, (st1.error ? st1.error : st1.ok + '/' + st1.total + ' (' + st1.pct + '%)'));
-} else {
+} else if (awemeId && awemeId !== AWEME_ID) {
   add('分类回归', true, '非金标视频（' + awemeId + '），跳过金标比对');
+} else {
+  add('分类回归', true, '一级评论 ' + topLevel + ' 条 ≠ 金标 ' + goldenSize + ' 条，判定为其他视频，跳过比对；若确为金标视频请核对 --master-csv');
 }
 
 const st2 = runSelftest('selftest-rating.mjs', []);

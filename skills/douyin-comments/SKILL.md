@@ -195,6 +195,14 @@ node "$HOME/.agents/skills/douyin-comments/bin/selftest-rating.mjs"             
 
 分类金标 126 条、评级金标 42 条（用户人工复核备注），两者一致率都必须 100%。分类自检只取 `层级=1` 的评论，按时间倒序与金标逐条对齐；评级自检直接跑 `tests/human-review-42.json`。
 
+产物自检用 `verify.mjs`，它会自己判断当前表是不是金标视频：
+
+```bash
+node bin/verify.mjs --master-xlsx "<分类表.xlsx>" --master-csv "<总评论.csv>" [--aweme-id <作品ID>]
+```
+
+金标只对应作品 `7709352954818802085`。换了视频又没传 `--aweme-id` 时，`verify.mjs` 会拿 CSV 的一级评论条数与金标 126 条对齐，不一致就跳过分类回归并写明原因——这样不会把「不是同一条视频」误报成 FAIL。
+
 实测基准（作品 7709352954818802085）：A=0、B=91、C=32、D=1、E=2，低置信度 12 条。
 
 ## 八、用户公开资料与合规边界
