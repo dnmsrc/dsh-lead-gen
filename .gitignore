@@ -32,3 +32,6 @@ WORKFLOW.md
 # ---- 临时 ----
 *.tmp
 *-新.xlsx
+
+# ---- 图表工作区（成品已复制到 docs/diagrams/）----
+.archify/

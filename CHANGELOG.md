@@ -33,6 +33,11 @@
 - 插件冒烟：`apply(ctx)` 注册 2 个工具，`lead_gen_status` / `lead_gen_classify` 均返回预期结果
 - 公开示例 profile 独立加载：分类 B / 评级 S（通用词表）
 
+### 文档与图
+
+- `docs/需求文档.md`：完整需求基线（背景 / 角色 / 六项功能 / 数据 / 配置 / 非功能 / 验收 / 风险 / 版本）
+- `docs/diagrams/`：业务操作流程图、完整工作流用例图、项目架构图（Archify 生成，validate / deliver / check / browser-check 四道闸门全过）
+
 ## 0.1.0 — 2026-12-24
 
 首个公开版本。包含抖音评论获客线索筛选的**完整可用链路**（对应产品路线图功能侧第 2 步）。
