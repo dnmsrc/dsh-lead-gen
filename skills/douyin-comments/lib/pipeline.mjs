@@ -9,7 +9,8 @@ import path from 'node:path';
 import { outRoot, ensureDir, log, writeJson, PKG_DIR } from './cli.mjs';
 import { openSession } from './flow.mjs';
 import { searchVideos, HOME } from './search.mjs';
-import { loadAuditConfig, auditVideos } from './audit.mjs';
+import { loadAuditConfig } from './audit.mjs';
+import { loadReviewConfig, pointEnabled, buildQueue } from './review.mjs';
 import { UA } from './douyin.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -81,18 +82,7 @@ export async function runFind(opts) {
   }
   kept.sort((a, b) => b.cmt - a.cmt);
 
-  let auditInfo = null;
-  if (o.audit) {
-    const r = await auditVideos(kept, idea || keywords.join('、'), { config: cfg, onLog: log });
-    auditInfo = { ok: r.ok, skipped: !!r.skipped, err: r.err || null, count: r.count || 0 };
-    kept = r.audited;
-    if (r.skipped) log('AI 审核跳过：', r.err);
-    else {
-      const before = kept.length;
-      kept = kept.filter((v) => v.aiKeep !== false);
-      log('AI 审核：', before, '→', kept.length, '条');
-    }
-  }
+  const auditInfo = null;
 
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
   const dir = ensureDir(path.join(stateDir, 'find'));
@@ -102,9 +92,22 @@ export async function runFind(opts) {
   const urlFile = path.join(dir, stamp + '.urls.txt');
   fs.writeFileSync(urlFile, kept.map((v) => v.url).join('\n'), 'utf8');
 
+  // 审核闸门：开关开着就导出待审清单，不在这里过滤。
+  // 审核由会话内的 agent（或人）完成，结论写回 result.json 后用 review.mjs apply 合并。
+  let reviewInfo = null;
+  const rcfg = loadReviewConfig();
+  if (pointEnabled(rcfg, 'fn1')) {
+    const q = buildQueue(stateDir, 'fn1', stamp, kept.map((v, i) => ({
+      i: i + 1, id: v.id, desc: v.desc, author: v.author, cmt: v.cmt, tags: v.tags, url: v.url, kw: v.kw || '',
+    })), rcfg);
+    reviewInfo = { mode: rcfg.fn1.mode, queueFile: q.file, total: kept.length, stamp };
+    log('审核已开启（' + rcfg.fn1.mode + '）：待审', kept.length, '条 →', q.file);
+    log('  审核结论写回后执行: node bin/review.mjs apply --point fn1 --stamp', stamp);
+  }
+
   return {
     idea, keywords: keywords.length, total: all.length, kept: kept.length,
-    audit: auditInfo, jsonFile, urlFile, keywordLog: kwLog,
+    audit: auditInfo, review: reviewInfo, jsonFile, urlFile, keywordLog: kwLog,
     top: kept.slice(0, 10).map((v) => ({ desc: v.desc.slice(0, 40), cmt: v.cmt, score: v.aiScore ?? null, why: v.aiWhy ?? null })),
   };
 }

@@ -38,27 +38,51 @@
 
 ## 一.5 按想法找视频（Fn 1）
 
-给一句话想法或一组关键词，搜出候选视频，产出 `batch.mjs` 的输入。
+给一句话想法或一组关键词，搜出候选视频，滚到底取全量，审核后交给 `batch.mjs`。
 
 ```bash
-node bin/find.mjs --keywords "土木转行,工地不想干了" --pages 5 --min-cmt 100
-node bin/find.mjs --idea "25-35岁土木从业者想转行学技术" --audit
+node bin/find.mjs --keywords "土木转行"             # 取全量：滚到 has_more=0 自动停
+node bin/find.mjs --keywords "土木转行" --pages 80  # 限制最多滚 80 轮
 ```
 
 | 参数 | 说明 |
 |---|---|
 | `--keywords` | 逗号分隔；不给就用 `profiles/audit.json` 的 `keywordGroups` |
-| `--pages` | 每组关键词最多翻几页（每页 10 条），默认 10 |
+| `--pages` | 最多滚几轮（一轮约一屏），默认 200；到底会提前停 |
 | `--min-cmt` | 评论数下限，低于此值的视频直接丢 |
-| `--audit` | 开 AI 二次审核（需要 `DEEPSEEK_API_KEY` 或 `OPENAI_API_KEY`） |
 | `--headful` | 需要人看着时加；默认静默（headless） |
+
+**全量口径**：一次搜索必须滚到 `has_more=0` 才算取全。
+实测「土木转行」滚到 `offset=150` 到底，全量 **132 条**；只翻 3 页拿 25 条，那不是全量。
+
+### 审核闸门（开关式）
+
+```
+find.mjs ──> 待审清单 queue.json
+                 │  会话内 agent 或人逐条判断，写 result.json
+                 ▼
+        review.mjs apply ──> 通过的 urls.txt ──(--batch)──> batch.mjs
+```
+
+| 命令 | 作用 |
+|---|---|
+| `node bin/review.mjs status` | 看两个审核点开没开 |
+| `node bin/review.mjs prompt --point fn1` | 打印待审清单 + 判定标准（会话内审核用） |
+| `node bin/review.mjs apply --point fn1 --batch` | 合并结论，通过的直接进 Fn2 |
+| `node bin/review.mjs learn --point fn1` | 从审核结论提炼规则建议（按区分度，不按次数） |
+
+开关在 `profiles/review.json`：`fn1.mode` / `classify.mode`，取值 `off` / `ai` / `manual` / `both`。
+`off` 就是纯确定性规则。**前期细则不稳时开，细则稳定后关**——审核是补课，不是长期形态。
 
 **踩过的坑，改代码前必读**：
 
 1. 入口必须是首页。直接访问 `https://www.douyin.com/search/<kw>` 一定被重定向到「验证码中间页」
    （字节验证中心 `rmc.bytedance.com`，`verify_data.subtype = slide`，即滑块）。登录了、有头了都一样。
-2. 搜索请求带 `a_bogus` 签名，手搓 URL 必失败。只能先捕获页面自己发的请求，再复用该 URL 改 `offset` 翻页。
-3. `Network.enable` 必须早于第一次导航，且不能重复调用；否则事件通道拿不到请求，会被误判成「被滑块拦截」。
+2. 抖音搜索走 **XMLHttpRequest**，不是 fetch。钩错对象会一条都抓不到。
+3. 翻页不能手改 `offset` 复用旧 `a_bogus`——只能拿到前面几页。
+   正确做法：钩住 XHR，滚列表容器 `.route-scroll-container`，让平台自己发下一页。
+4. 滚 `window` 没用，要滚那个 overflow 容器。
+5. `Network.enable` 必须早于第一次导航，且不能重复调用；否则事件通道拿不到请求，会被误判成「被滑块拦截」。
 
 ## 二、怎么跑（一条命令，别拆）
 
