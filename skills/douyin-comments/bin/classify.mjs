@@ -18,6 +18,7 @@ import { CATEGORIES, classify, summarize } from '../lib/rules.mjs';
 import { GRADES, rate, summarizeGrades } from '../lib/rating.mjs';
 import { GOLDEN } from '../lib/golden.mjs';
 import { buildWorkbook } from '../lib/xlsx.mjs';
+import { loadReviewConfig, pointEnabled, buildQueue } from '../lib/review.mjs';
 
 const HEAD = [
   '序号', '层级', '分类', '类别名称', '置信度', '判定依据',
@@ -293,6 +294,35 @@ if (args.snapshot && fs.existsSync(args.snapshot)) {
   snapTotal = s.sum.total;
 }
 
+// 审核闸门（classify 点）：开关开着就导出待审清单，由会话内 agent 或人逐条判断。
+// 审核是补课：起步细则样本太少、规则判不准，先把真实判断沉淀下来再反哺规则。
+let reviewInfo = null;
+const rcfg = loadReviewConfig();
+if (pointEnabled(rcfg, 'classify')) {
+  const idx2 = headerIndex(head);
+  const byId2 = buildIndex(masterData, idx2);
+  const items = [];
+  masterData.forEach((r, k) => {
+    const got = classifyWithContext(r[idx2['评论内容']] || '', r[idx2['评论ID']], byId2);
+    items.push({
+      i: k + 1,
+      text: String(r[idx2['评论内容']] || '').slice(0, 140),
+      got: got.c.code,
+      gotName: got.c.name,
+      conf: got.c.confidence,
+      rule: got.c.rule,
+      inherited: !!got.inherited,
+      level: Number(r[idx2['层级']]) || 1,
+      like: Number(r[idx2['点赞数']]) || 0,
+    });
+  });
+  const rStamp = folder + '-' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  const q = buildQueue(path.join(outRoot(ws), '_state'), 'classify', rStamp, items, rcfg);
+  reviewInfo = { mode: rcfg.classify.mode, queueFile: q.file, total: items.length, stamp: rStamp, folder };
+  log('分类审核已开启（' + rcfg.classify.mode + '）：待审', items.length, '条 →', q.file);
+  log('  结论写回后执行: node bin/review.mjs apply --point classify --stamp', rStamp);
+}
+
 log('分类完成:', path.basename(masterWritten));
 log('A', m.sum.count.A, '| B', m.sum.count.B, '| C', m.sum.count.C, '| D', m.sum.count.D, '| E', m.sum.count.E, '| 低置信度', m.sum.low);
 log('评级 S', m.gradeSum.count.S, '| A', m.gradeSum.count.A, '| B', m.gradeSum.count.B, '| C', m.gradeSum.count.C, '| X', m.gradeSum.count.X, '| 需跟进', m.gradeSum.actionable);
@@ -307,4 +337,5 @@ printResult({
   actionable: m.gradeSum.actionable,
   snapshot: snapOut ? path.basename(snapOut) : null,
   snapshotTotal: snapTotal,
+  review: reviewInfo,
 });

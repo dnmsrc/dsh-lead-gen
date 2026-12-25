@@ -118,8 +118,64 @@ if (cmd === 'status') {
   const s = learnFrom(q, r, { cfg });
   const out = path.join(f.dir, q.stamp + '.suggest.json');
   writeJson(out, s);
-  printResult({ ok: true, cmd, point, samples: s.samples, suggestFile: out, note: s.note, excludeAuthors: s.excludeAuthors.slice(0, 10), excludeTags: s.excludeTags.slice(0, 10), excludeWords: s.excludeWords.slice(0, 10), includeTags: s.includeTags.slice(0, 10) });
+  if (point === 'classify') {
+    printResult({ ok: true, cmd, point, samples: s.samples, changed: s.changed, corrections: s.corrections, suggestFile: out, note: s.note, method: s.method, suggestWords: (s.suggestWords || []).slice(0, 40) });
+  } else {
+    printResult({ ok: true, cmd, point, samples: s.samples, suggestFile: out, note: s.note, excludeAuthors: (s.excludeAuthors || []).slice(0, 10), excludeTags: (s.excludeTags || []).slice(0, 10), excludeWords: (s.excludeWords || []).slice(0, 10), includeTags: (s.includeTags || []).slice(0, 10) });
+  }
+} else if (cmd === 'write') {
+  // 把 learn 的建议写进规则配置。默认只预览，--apply 才落盘，落盘后跑一次金标自检。
+  const f = filesFor(point, args.stamp ? String(args.stamp) : '');
+  const q = loadJsonFile(f.queue);
+  const sgFile = path.join(f.dir, q.stamp + '.suggest.json');
+  if (!fs.existsSync(sgFile)) throw new Error('还没有规则建议：先跑 learn。文件：' + sgFile);
+  const sg = loadJsonFile(sgFile);
+  if (point !== 'classify') {
+    printResult({ ok: false, err: 'fn1 的建议涉及关键词组与排除名单，暂不支持自动写入', suggestFile: sgFile });
+    process.exit(2);
+  }
+  const words = (sg.suggestWords || []).map((x) => String(x.word)).filter((w) => /^[\u4e00-\u9fa5a-zA-Z0-9]+$/.test(w));
+  const key = String(args.key || 'aInst');
+  const profFile = path.join(PKG_DIR, 'profiles', 'default.json');
+  if (!fs.existsSync(profFile)) throw new Error('找不到规则配置：' + profFile);
+  const prof = JSON.parse(fs.readFileSync(profFile, 'utf8'));
+  if (!prof.rules || !Array.isArray(prof.rules[key])) throw new Error('规则配置里没有 rules.' + key);
+  const cur = String(prof.rules[key][0]);
+  const added = words.filter((w) => cur.indexOf(w) < 0);
+  if (!added.length) {
+    printResult({ ok: true, cmd, point, changed: false, note: '建议词已经全在 rules.' + key + ' 里了' });
+    process.exit(0);
+  }
+  const next = cur.replace(/\)\s*$/, '|' + added.join('|') + ')');
+  if (!args.apply) {
+    printResult({ ok: true, cmd, dryRun: true, point, key, added, note: '加 --apply 才会写入' });
+    process.exit(0);
+  }
+  const runSelf = () => {
+    if (!args.csv) return null;
+    try {
+      const so = execFileSync(process.execPath, [path.join(PKG_DIR, 'bin', 'classify.mjs'), '--csv', String(args.csv), '--selftest'], { cwd: process.cwd(), encoding: 'utf8', timeout: 120000 });
+      return JSON.parse(so.slice(so.indexOf('{')));
+    } catch (e) {
+      return { err: String(e.message).slice(0, 120) };
+    }
+  };
+  // 判据必须是「比改前更差」，不能是「是否 100%」。
+  // 金标只对应某一条视频，换个视频跑基线本来就不是 100%，拿 100 去卡会永远回滚。
+  const base = runSelf();
+  const bak = profFile + '.bak-' + q.stamp;
+  fs.copyFileSync(profFile, bak);
+  prof.rules[key][0] = next;
+  fs.writeFileSync(profFile, JSON.stringify(prof, null, 2) + '\n', 'utf8');
+  const after = runSelf();
+  const worse = !!(base && after && base.pct !== undefined && after.pct !== undefined && after.pct < base.pct);
+  if (worse) {
+    fs.copyFileSync(bak, profFile);
+    printResult({ ok: false, err: '改完比改前差（' + base.pct + '% → ' + after.pct + '%），已自动回滚', point, key, added, selftest: { base: base.pct, after: after.pct, mismatch: (after.mismatch || []).slice(0, 10) } });
+    process.exit(1);
+  }
+  printResult({ ok: true, cmd, point, key, added, backup: path.basename(bak), selftest: after ? { base: base && base.pct, after: after.pct } : null, note: after ? '' : '没给 --csv，跳过回归对比——改规则后一定要自己跑一次' });
 } else {
-  printResult({ ok: false, err: '未知子命令：' + cmd, usage: 'status | list | prompt | apply | learn' });
+  printResult({ ok: false, err: '未知子命令：' + cmd, usage: 'status | list | prompt | apply | learn | write' });
   process.exit(2);
 }

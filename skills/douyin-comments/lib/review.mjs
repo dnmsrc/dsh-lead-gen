@@ -75,20 +75,30 @@ export function loadJsonFile(f) {
 export function applyResult(queue, result) {
   const byI = new Map();
   for (const r of result.items || []) byI.set(Number(r.i), r);
+  const isClassify = queue.point === 'classify';
   const kept = [];
   const dropped = [];
   let reviewed = 0;
+  let changed = 0;
   for (const it of queue.items || []) {
     const r = byI.get(Number(it.i));
     if (!r) { kept.push({ ...it, reviewed: false }); continue; }
     reviewed++;
+    // 分类审核纠正的是「类别」，不是「留不留」，所以两个审核点的结论形态不同
+    if (isClassify) {
+      const code = String(r.code || it.got || '');
+      const row = { ...it, code, why: String(r.why || ''), changed: code !== it.got, reviewed: true };
+      if (row.changed) changed++;
+      kept.push(row);
+      continue;
+    }
     const row = { ...it, keep: !!r.keep, score: Number(r.score) || 0, why: String(r.why || ''), reviewed: true };
     if (row.keep) kept.push(row); else dropped.push(row);
   }
   return {
     kept,
     dropped,
-    stats: { total: (queue.items || []).length, reviewed, kept: kept.length, dropped: dropped.length, unreviewed: kept.filter((x) => !x.reviewed).length },
+    stats: { total: (queue.items || []).length, reviewed, kept: kept.length, dropped: dropped.length, changed, unreviewed: kept.filter((x) => !x.reviewed).length },
   };
 }
 
@@ -111,7 +121,75 @@ export function writeApplied(stateDir, point, stamp, applied) {
  * 而它同时是 keep 里出现最多的标签。次数高只说明这个词泛用，不说明它有区分度。
  * 所以按「keep 率 - drop 率」的差（lift）排序，只在区分度显著时才给建议。
  */
+/**
+ * 分类审核的规则提炼：从「最终判为 A」和「最终不是 A」两组里找区分度高的片段。
+ * 用 n-gram 而不是分词，因为评论极短、口语化，分词库反而更差。
+ * 只在片段于 A 组出现率明显高于其它组时给建议，避免把泛用词推成规则。
+ */
+function learnClassify(queue, result, opts) {
+  const o = opts || {};
+  const minSamples = Number((o.cfg && o.cfg.learn && o.cfg.learn.minSamples) || 5);
+  const byI = new Map();
+  for (const r of result.items || []) byI.set(Number(r.i), r);
+  const rows = [];
+  for (const it of queue.items || []) {
+    const r = byI.get(Number(it.i));
+    if (!r || !r.code) continue;
+    rows.push({ text: String(it.text || ''), got: it.got, code: String(r.code), changed: String(r.code) !== it.got });
+  }
+  const grams = (t) => {
+    const s = t.replace(/\[[^\]]{1,12}\]/g, ' ').replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, ' ');
+    const out = new Set();
+    for (const seg of s.split(/\s+/)) {
+      for (let n = 2; n <= 4; n++) for (let i = 0; i + n <= seg.length; i++) out.add(seg.slice(i, i + n));
+    }
+    return out;
+  };
+  const inA = rows.filter((r) => r.code === 'A');
+  const other = rows.filter((r) => r.code !== 'A');
+  const cA = {};
+  const cO = {};
+  for (const r of inA) for (const g of grams(r.text)) cA[g] = (cA[g] || 0) + 1;
+  for (const r of other) for (const g of grams(r.text)) cO[g] = (cO[g] || 0) + 1;
+  const A = Math.max(1, inA.length);
+  const O = Math.max(1, other.length);
+  const cands = [];
+  for (const g of Object.keys(cA)) {
+    const ac = cA[g];
+    if (ac < 3) continue;
+    const oc = cO[g] || 0;
+    const lift = Math.round(((ac / A) - (oc / O)) * 100) / 100;
+    cands.push({ word: g, inA: ac, inOther: oc, lift });
+  }
+  // 先按 lift 过滤，再按长度优先去重：
+  // 直接按 lift 排会把「一下」「可以」这类碎片推到前面，把「推荐一下」挤掉。
+  const CORE = /(推|发|求|学|教|带|分享|资料|机构|班|钱|费|课|私|了解|哪里|哪家|报|转)/;
+  const pick = cands.filter((c) => c.lift >= 0.08 && CORE.test(c.word));
+  pick.sort((a, b) => (b.word.length - a.word.length) || (b.lift - a.lift));
+  const top = [];
+  for (const c of pick) {
+    if (top.some((t) => t.word.indexOf(c.word) >= 0 || c.word.indexOf(t.word) >= 0)) continue;
+    top.push(c);
+    if (top.length >= 40) break;
+  }
+  top.sort((a, b) => b.lift - a.lift);
+  const corrections = rows.filter((r) => r.changed).map((r) => ({ from: r.got, to: r.code }));
+  const pairs = {};
+  for (const c of corrections) { const k = c.from + '->' + c.to; pairs[k] = (pairs[k] || 0) + 1; }
+  return {
+    point: 'classify',
+    stamp: queue.stamp,
+    samples: rows.length,
+    changed: corrections.length,
+    corrections: Object.entries(pairs).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ pair: k, n })),
+    suggestWords: top,
+    note: rows.length < minSamples ? '样本不足 ' + minSamples + ' 条' : '',
+    method: '按「A 组出现率 - 其它组出现率」排序，只给 lift>=0.08 的片段',
+  };
+}
+
 export function learnFrom(queue, result, opts) {
+  if (queue.point === 'classify') return learnClassify(queue, result, opts);
   const o = opts || {};
   const minSamples = Number((o.cfg && o.cfg.learn && o.cfg.learn.minSamples) || 5);
   const byI = new Map();
