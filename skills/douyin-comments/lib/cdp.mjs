@@ -140,6 +140,7 @@ export class CDP {
     this.seq = 0;
     this.pending = new Map();
     this.closed = false;
+    this.eventHandlers = [];
   }
 
   async connect(timeoutMs) {
@@ -153,10 +154,19 @@ export class CDP {
     return this.ws.kind;
   }
 
+  /** 订阅 CDP 事件（Network.responseReceived 等），返回取消函数 */
+  onEvent(fn) {
+    this.eventHandlers.push(fn);
+    return () => { this.eventHandlers = this.eventHandlers.filter((f) => f !== fn); };
+  }
+
   handle(text) {
     let msg;
     try { msg = JSON.parse(text); } catch (e) { return; }
-    if (!msg.id) return;
+    if (!msg.id) {
+      for (const f of this.eventHandlers) { try { f(msg); } catch (e) { /* 单个订阅失败不影响其它 */ } }
+      return;
+    }
     const p = this.pending.get(msg.id);
     if (!p) return;
     this.pending.delete(msg.id);

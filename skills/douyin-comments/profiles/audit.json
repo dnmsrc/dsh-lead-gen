@@ -1,0 +1,30 @@
+{
+  "provider": "openai-compatible",
+  "baseUrl": "https://api.deepseek.com/v1",
+  "model": "deepseek-chat",
+  "apiKeyEnv": "DEEPSEEK_API_KEY",
+  "batchSize": 10,
+  "criteria": "评论区的发言者要同时满足三条：1) 本人是土木/建筑/施工/设计院从业者或在读生；2) 在表达行业前景差、降薪、驻外、加班、看不到晋升这类真实困境；3) 在问路或表达想学一门技术、想转行。只围观、只玩梗、卖课招生、已经上岸的人都不算。",
+  "examples": [],
+  "keywordGroups": {
+    "identity": [
+      "土木转行",
+      "建筑转行",
+      "施工转行"
+    ],
+    "emotion": [
+      "土木劝退",
+      "工地不想干了",
+      "土木跑路"
+    ],
+    "outlet": [
+      "转行学什么技术",
+      "零基础学什么好"
+    ],
+    "case": [
+      "29岁转行",
+      "大专生转行",
+      "裸辞转行"
+    ]
+  }
+}

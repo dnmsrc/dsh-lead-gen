@@ -36,6 +36,30 @@
 
 脚本位置：`~/.agents/skills/douyin-comments/`
 
+## 一.5 按想法找视频（Fn 1）
+
+给一句话想法或一组关键词，搜出候选视频，产出 `batch.mjs` 的输入。
+
+```bash
+node bin/find.mjs --keywords "土木转行,工地不想干了" --pages 5 --min-cmt 100
+node bin/find.mjs --idea "25-35岁土木从业者想转行学技术" --audit
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--keywords` | 逗号分隔；不给就用 `profiles/audit.json` 的 `keywordGroups` |
+| `--pages` | 每组关键词最多翻几页（每页 10 条），默认 10 |
+| `--min-cmt` | 评论数下限，低于此值的视频直接丢 |
+| `--audit` | 开 AI 二次审核（需要 `DEEPSEEK_API_KEY` 或 `OPENAI_API_KEY`） |
+| `--headful` | 需要人看着时加；默认静默（headless） |
+
+**踩过的坑，改代码前必读**：
+
+1. 入口必须是首页。直接访问 `https://www.douyin.com/search/<kw>` 一定被重定向到「验证码中间页」
+   （字节验证中心 `rmc.bytedance.com`，`verify_data.subtype = slide`，即滑块）。登录了、有头了都一样。
+2. 搜索请求带 `a_bogus` 签名，手搓 URL 必失败。只能先捕获页面自己发的请求，再复用该 URL 改 `offset` 翻页。
+3. `Network.enable` 必须早于第一次导航，且不能重复调用；否则事件通道拿不到请求，会被误判成「被滑块拦截」。
+
 ## 二、怎么跑（一条命令，别拆）
 
 ```bash

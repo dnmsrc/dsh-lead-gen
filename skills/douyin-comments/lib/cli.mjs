@@ -4,6 +4,7 @@
  * 登录态约定：技能目录下的 .runtime/profile（与产出分离，清空产出不会掉登录）
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,7 +51,9 @@ export function outRoot(workspace) {
 export function profileDir() {
   const env = process.env.DOUYIN_PROFILE;
   if (env) return path.resolve(env);
-  const home = process.env.USERPROFILE || process.env.HOME || '';
+  // 不能只信环境变量：插件子进程 / 沙箱里 USERPROFILE 可能为空，
+  // 一为空就会退回仓库内 profile，表现成「明明扫码了却说没登录」。
+  const home = process.env.USERPROFILE || process.env.HOME || os.homedir();
   const inPkg = path.join(PKG_DIR, '.runtime', 'profile');
   if (home) {
     const installed = path.join(home, '.agents', 'skills', 'douyin-comments', '.runtime', 'profile');
