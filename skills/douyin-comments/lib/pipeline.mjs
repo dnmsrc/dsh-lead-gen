@@ -32,9 +32,9 @@ export async function runFind(opts) {
   const cfg = loadAuditConfig(cfgFile);
   const keywords = pickKeywords(cfg, o.keywords);
   if (!keywords.length) throw new Error('没有关键词：用 --keywords 指定，或在 profiles/audit.json 的 keywordGroups 里配置');
-  const pages = Number(o.pages || 10);
+  const maxScroll = Number(o.pages || 200);
   const minCmt = Number(o.minCmt || 0);
-  log('关键词', keywords.length, '组；每组最多', pages, '页');
+  log('关键词', keywords.length, '组；每组最多滚', maxScroll, '轮（滚到 has_more=0 自动停）');
 
   const all = [];
   const seen = new Set();
@@ -50,7 +50,7 @@ export async function runFind(opts) {
       await sleep(11000);
       log('搜索:', kw);
       try {
-        const r = await searchVideos(cdp, kw, { pages, onLog: log, skipEnable: true });
+        const r = await searchVideos(cdp, kw, { maxScroll, onLog: log });
         let fresh = 0;
         for (const v of r.videos) {
           if (seen.has(v.id)) continue;
