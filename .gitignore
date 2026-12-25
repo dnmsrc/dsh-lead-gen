@@ -31,6 +31,12 @@ WORKFLOW.md
 
 # ---- 临时 ----
 *.tmp
+
+# ---- 调试脚本与配置备份：绝不入库 ----
+# 备份里是完整规则词表，等同 default.json，不能进仓库
+douyin_probe*.mjs
+probe_*.mjs
+*.bak-*
 *-新.xlsx
 
 # ---- 图表工作区（成品已复制到 docs/diagrams/）----
