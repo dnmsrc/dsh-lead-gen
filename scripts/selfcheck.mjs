@@ -129,10 +129,11 @@ if (!fs.existsSync(flowSvg)) {
   // 判断标准页：结构化表格 + 表单增删改（不再用 JSON 文本框），增删改走 lib/rules-model.js
   fs.existsSync(path.join(ROOT, 'lib/rules-model.js')) ? ok('lib/rules-model.js（规则增删改纯函数）') : bad('缺少 lib/rules-model.js');
   fs.existsSync(path.join(ROOT, 'scripts/selftest-rules.mjs')) ? ok('scripts/selftest-rules.mjs') : bad('缺少 scripts/selftest-rules.mjs');
-  ['评论分类标准', '线索评级标准', '分类判定词表', '评级判定词表', '新增分类', '新增评级', '新增规则', '放弃修改', '保存为新版本'].every((k) => clientSrc.includes(k))
-    && clientSrc.includes('validateCategory') && clientSrc.includes('upsertRule') && clientSrc.includes('removeGrade')
+  ['评论分类标准', '新增分类', '放弃修改', '保存为新版本', '规则版本', '查看与上一版的变更', '替换为当前版本'].every((k) => clientSrc.includes(k))
+    && clientSrc.includes('validateCategory') && clientSrc.includes('upsertCategory') && clientSrc.includes('removeCategory')
+    && !['线索评级标准', '分类判定词表', '评级判定词表', '新增评级', '新增规则'].some((k) => clientSrc.includes(k))
     && !clientSrc.includes('JSON 解析失败') && !clientSrc.includes('style: S.ta, value: draft')
-    ? ok('判断标准页：四张表格 + 表单增删改（无 JSON 文本框）') : bad('判断标准页结构约束未满足（表格 / 表单增删改）');
+    ? ok('判断标准页：只维护评论分类标准；版本用下拉；评级标准与判定词表不在界面展示') : bad('判断标准页结构约束未满足（只维护分类 / 版本下拉 / 不展示评级与词表）');
   apiSrc.includes('validateRulesPayload') ? ok('API：规则新增带服务端校验') : bad('lib/api.js 未接入规则校验');
 }
 

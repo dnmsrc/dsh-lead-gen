@@ -9,12 +9,7 @@ import {
   Button, Table, Tree, Input, InputNumber, Select, Segmented, Space, Drawer, Alert, Tooltip, Empty, Typography, Modal, Tag, Popconfirm
 } from "antd";
 import { CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, FileSearchOutlined, VideoCameraOutlined, CommentOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
-import {
-  cleanRulesData, validateCategory, upsertCategory, removeCategory,
-  validateGrade, upsertGrade, removeGrade, setAgeMax,
-  validateRule, upsertRule, removeRule, readRuleValue,
-  RULE_KEY_INFO, ENGINE_GRADE_CODES, ENGINE_RULE_KEYS, isEngineGrade, isEngineRule
-} from "../lib/rules-model.js";
+import { cleanRulesData, validateCategory, upsertCategory, removeCategory } from "../lib/rules-model.js";
 
 export function createPlugin(require) {
   var module = { exports: {} };
@@ -337,6 +332,7 @@ export function createPlugin(require) {
       ".lg-rules-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:10px 13px;border-radius:12px;border:1px solid var(--lg-line);background:var(--lg-card-bg);box-shadow:var(--lg-card-sh);backdrop-filter:blur(10px)}",
       ".lg-rules-hd{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;justify-content:space-between}",
       ".lg-rules-hd p{margin:0}",
+      ".lg-rules-ver{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:8px 13px;border-radius:12px;border:1px solid var(--lg-line);background:var(--lg-card-bg);box-shadow:var(--lg-card-sh)}",
       ".lg-rules .ant-table-wrapper .ant-table{background:transparent}",
 
       // 抓取结果：左侧目标树（目标 → Fn1 / Fn2）+ 右侧内容区。
@@ -948,7 +944,7 @@ export function createPlugin(require) {
         ),
         h(Card, null,
           h("p", { style: S.cardTitle }, "共用规则"),
-          h(Muted, null, "所有目标共用会话里的同一套判断标准、评级规则与话术；目标本身不带规则。改规则请到「判断标准」与「开场话术」。"),
+          h(Muted, null, "所有目标共用会话里的同一套判断标准与话术；目标本身不带规则。改规则请到「判断标准」与「开场话术」。"),
           h("div", { style: S.row },
             h(Btn, { onClick: function () { props.onNav && props.onNav("rules"); } }, "去看判断标准"),
             h(Btn, { onClick: function () { props.onNav && props.onNav("flow"); } }, "回到全流程")
@@ -957,12 +953,13 @@ export function createPlugin(require) {
       );
     }
 
-    /* ── 判断标准页：分类 / 评级 / 词表三组表格 + 表单增删改 ─────────────────
+    /* ── 判断标准页：只维护「评论分类标准」────────────────────────────────
+       用户只维护评论分类细则（表格 + 表单增删改）；评级标准与判定词表由 AI 在后台维护，
+       不在界面展示（数据仍保留在版本快照里，保存时原样带回）。
        数据校验与增删改统一走 lib/rules-model.js（与自测共用）。
        所有改动先落到草稿，点「保存为新版本」才 POST /rules/add；原版本不受影响。 */
     var REPLY_OPTIONS = ["需回复", "无需回复", "待人工"];
     var RULES_CAT_TONE = { A: "red", B: "orange", C: "default", D: "purple", E: "default" };
-    var RULES_GRADE_TONE = { S: "purple", A: "cyan", B: "green", C: "default", X: "red" };
     var RULES_REPLY_TONE = { "需回复": "green", "无需回复": "default", "待人工": "orange" };
 
     function RulesField(props) {
@@ -988,7 +985,8 @@ export function createPlugin(require) {
       var sid = props.sid;
       var g = useGet("/api/leadgen/rules", sid);
       var ms = React.useState(null); var msg = ms[0]; var setMsg = ms[1];
-      var vs = React.useState(null); var viewing = vs[0]; var setViewing = vs[1];
+      var vs = React.useState(null); var viewNo = vs[0]; var setViewNo = vs[1];
+      var dos = React.useState(false); var diffOpen = dos[0]; var setDiffOpen = dos[1];
       var ds = React.useState(null); var draft = ds[0]; var setDraft = ds[1];
       var fs = React.useState(null); var form = fs[0]; var setForm = fs[1];
       var ss = React.useState(false); var saving = ss[0]; var setSaving = ss[1];
@@ -1005,22 +1003,29 @@ export function createPlugin(require) {
 
       var base = cleanRulesData(data.currentData || {});
       var dirty = JSON.stringify(cleanRulesData(draft)) !== JSON.stringify(base);
+      var versions = data.versions || [];
+      var curNo = Number(data.current);
+      var selNo = viewNo == null ? curNo : Number(viewNo);
+      var selVer = versions.filter(function (v) { return Number(v.no) === selNo; })[0] || null;
+      var selPrev = versions.filter(function (v) { return Number(v.no) === selNo - 1; })[0] || null;
+      var selIsCurrent = selNo === curNo;
 
       function patch(fn) {
         setDraft(function (old) { var next = cleanRulesData(old); fn(next); return next; });
         setMsg(null);
       }
 
-      function viewVersion(no) {
-        var hit = (data.versions || []).filter(function (v) { return Number(v.no) === Number(no); })[0];
-        var prev = (data.versions || []).filter(function (v) { return Number(v.no) === Number(no) - 1; })[0];
-        setViewing({ no: no, data: (hit && hit.data) || {}, prev: (prev && prev.data) || {} });
+      // 规则版本下拉：选中的版本只在下方信息条里查看；要切回该版本需点「替换为当前版本」
+      function pickVersion(no) {
+        var n = Number(no);
+        setViewNo(n === curNo ? null : n);
+        setDiffOpen(false);
       }
 
       function switchTo(no) {
         if (dirty) { setMsg({ kind: "err", text: "有未保存的修改：请先「保存为新版本」或「放弃修改」，再替换版本。" }); return; }
         apiPost("/api/leadgen/rules/switch", sid, { version: no })
-          .then(function () { setMsg({ kind: "ok", text: "已切换到 v" + no }); setViewing(null); setForm(null); g.reload(); })
+          .then(function () { setMsg({ kind: "ok", text: "已切换到 v" + no }); setViewNo(null); setDiffOpen(false); setForm(null); g.reload(); })
           .catch(function (e) { setMsg({ kind: "err", text: "切换失败：" + String(e.message || e) }); });
       }
 
@@ -1039,12 +1044,12 @@ export function createPlugin(require) {
           payload: payload, source: "manual", note: "手动维护",
           summary: "手动维护（" + changed + " 处变更）"
         })
-          .then(function (r) { setMsg({ kind: "ok", text: "已新增 v" + r.version.no + "（" + r.diff.length + " 处变更）" }); setViewing(null); setForm(null); g.reload(); })
+          .then(function (r) { setMsg({ kind: "ok", text: "已新增 v" + r.version.no + "（" + r.diff.length + " 处变更）" }); setViewNo(null); setDiffOpen(false); setForm(null); g.reload(); })
           .catch(function (e) { setMsg({ kind: "err", text: "保存失败：" + String(e.message || e) }); })
           .then(function () { setSaving(false); });
       }
 
-      /* ── 表单：分类 / 评级 / 规则 ───────────────────────────────────── */
+      /* ── 表单：只维护评论分类 ─────────────────────────────────────── */
       function setFormVal(k, v) {
         setForm(function (f) {
           if (!f) return f;
@@ -1054,94 +1059,43 @@ export function createPlugin(require) {
       }
 
       function openCat(code) {
+        if (!selIsCurrent) return;
         var c = code ? (draft.categories[code] || {}) : null;
         var maxOrder = 0;
         Object.keys(draft.categories).forEach(function (k) { maxOrder = Math.max(maxOrder, Number(draft.categories[k].order) || 0); });
         setMsg(null);
         setForm({
-          kind: "cat", mode: code ? "edit" : "add", key: code || "", error: "",
+          mode: code ? "edit" : "add", key: code || "", error: "",
           values: c
             ? { code: code, name: c.name || "", trait: c.trait || "", reply: c.reply || "", order: c.order == null ? 0 : Number(c.order) }
             : { code: "", name: "", trait: "", reply: "需回复", order: maxOrder + 1 }
         });
       }
 
-      function openGrade(code) {
-        var c = code ? (draft.rating.grades[code] || {}) : null;
-        setMsg(null);
-        setForm({
-          kind: "grade", mode: code ? "edit" : "add", key: code || "", error: "",
-          values: c
-            ? { code: code, name: c.name || "", desc: c.desc || "", action: c.action || "" }
-            : { code: "", name: "", desc: "", action: "" }
-        });
-      }
-
-      function openRule(scope, key) {
-        var bag = scope === "rating" ? draft.rating.rules : draft.rules;
-        var r = key ? readRuleValue(bag[key]) : null;
-        setMsg(null);
-        setForm({
-          kind: "rule", scope: scope, mode: key ? "edit" : "add", key: key || "", error: "",
-          values: r ? { key: key, pattern: r.pattern, flags: r.flags } : { key: "", pattern: "", flags: "" }
-        });
-      }
-
       function submitForm() {
         if (!form) return;
-        var f = form; var v = f.values; var err = "";
-        if (f.kind === "cat") err = validateCategory(draft, f.mode, f.key, v);
-        else if (f.kind === "grade") err = validateGrade(draft, f.mode, f.key, v);
-        else err = validateRule(draft, f.scope, f.mode, f.key, v);
+        var f = form; var v = f.values;
+        var err = validateCategory(draft, f.mode, f.key, v);
         if (err) { setForm(Object.assign({}, f, { error: err })); return; }
-        patch(function (next) {
-          if (f.kind === "cat") upsertCategory(next, f.mode, f.key, v);
-          else if (f.kind === "grade") upsertGrade(next, f.mode, f.key, v);
-          else upsertRule(next, f.scope, f.mode, f.key, v);
-        });
+        patch(function (next) { upsertCategory(next, f.mode, f.key, v); });
         setForm(null);
       }
 
       function renderForm() {
-        var f = form; var v = f.values; var title = ""; var fields = [];
-        if (f.kind === "cat") {
-          title = f.mode === "edit" ? "编辑分类 " + f.key : "新增分类";
-          fields = [
-            h(RulesField, { key: "code", label: "编码", required: true, help: f.mode === "edit" ? "编码是分类的唯一标识，创建后不可修改" : "字母开头，1~8 位字母 / 数字 / 下划线 / 短横线" },
-              h(Input, { value: v.code, disabled: f.mode === "edit", maxLength: 8, placeholder: "如 F", onChange: function (e) { setFormVal("code", e.target.value); } })),
-            h(RulesField, { key: "name", label: "名称", required: true },
-              h(Input, { value: v.name, placeholder: "如 F-合作咨询", onChange: function (e) { setFormVal("name", e.target.value); } })),
-            h(RulesField, { key: "trait", label: "判定标准", required: true },
-              h(Input.TextArea, { autoSize: { minRows: 2, maxRows: 5 }, value: v.trait, placeholder: "什么样的评论归到这一类", onChange: function (e) { setFormVal("trait", e.target.value); } })),
-            h(RulesField, { key: "reply", label: "回复处理", help: "AI 看到这类评论后要不要回复" },
-              h(Select, { value: v.reply || undefined, style: { width: "100%" }, placeholder: "选择回复处理", options: REPLY_OPTIONS.map(function (x) { return { value: x, label: x }; }), onChange: function (val) { setFormVal("reply", val); } })),
-            h(RulesField, { key: "order", label: "顺序", required: true, help: "数字越小越靠前" },
-              h(InputNumber, { value: v.order == null || v.order === "" ? null : Number(v.order), style: { width: 140 }, onChange: function (val) { setFormVal("order", val); } }))
-          ];
-        } else if (f.kind === "grade") {
-          title = f.mode === "edit" ? "编辑评级 " + f.key : "新增评级";
-          fields = [
-            h(RulesField, { key: "code", label: "等级", required: true, help: f.mode === "edit" ? "等级是评级的唯一标识，创建后不可修改" : "字母开头，1~8 位字母 / 数字 / 下划线 / 短横线" },
-              h(Input, { value: v.code, disabled: f.mode === "edit", maxLength: 8, placeholder: "如 Z", onChange: function (e) { setFormVal("code", e.target.value); } })),
-            h(RulesField, { key: "name", label: "名称", required: true },
-              h(Input, { value: v.name, placeholder: "如 Z-待观察", onChange: function (e) { setFormVal("name", e.target.value); } })),
-            h(RulesField, { key: "desc", label: "判定标准", required: true },
-              h(Input.TextArea, { autoSize: { minRows: 2, maxRows: 5 }, value: v.desc, placeholder: "什么样的评论作者评到这一级", onChange: function (e) { setFormVal("desc", e.target.value); } })),
-            h(RulesField, { key: "action", label: "建议动作", required: true },
-              h(Input, { value: v.action, placeholder: "如 暂不联系", onChange: function (e) { setFormVal("action", e.target.value); } }))
-          ];
-        } else {
-          var isRating = f.scope === "rating";
-          title = (isRating ? "评级规则 " : "分类规则 ") + (f.mode === "edit" ? "· 编辑 " + f.key : "· 新增");
-          fields = [
-            h(RulesField, { key: "key", label: "规则键", required: true, help: f.mode === "edit" ? "规则键是词表的唯一标识，创建后不可修改" : "字母开头，1~24 位字母 / 数字 / 下划线；新增键需在判定引擎里引用才会生效" },
-              h(Input, { value: v.key, disabled: f.mode === "edit", maxLength: 24, placeholder: isRating ? "如 ageOut" : "如 aInst", onChange: function (e) { setFormVal("key", e.target.value); } })),
-            h(RulesField, { key: "pattern", label: "匹配模式（正则）", required: true, help: "JavaScript 正则；多个词用 | 分隔，例如 (拖欠|欠薪|没发工资)" },
-              h(Input.TextArea, { autoSize: { minRows: 4, maxRows: 10 }, value: v.pattern, style: { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", fontSize: "12px" }, placeholder: "如 (进群|加群|私信)", onChange: function (e) { setFormVal("pattern", e.target.value); } })),
-            h(RulesField, { key: "flags", label: "标志", help: "常用 i（忽略大小写）、g（全局）；可留空" },
-              h(Input, { value: v.flags, placeholder: "如 i 或留空", onChange: function (e) { setFormVal("flags", e.target.value); } }))
-          ];
-        }
+        var f = form; var v = f.values;
+        var title = f.mode === "edit" ? "编辑分类 " + f.key : "新增分类";
+        var fields = [
+          h(RulesField, { key: "code", label: "编码", required: true, help: f.mode === "edit" ? "编码是分类的唯一标识，创建后不可修改" : "字母开头，1~8 位字母 / 数字 / 下划线 / 短横线" },
+            h(Input, { value: v.code, disabled: f.mode === "edit", maxLength: 8, placeholder: "如 F", onChange: function (e) { setFormVal("code", e.target.value); } })),
+          h(RulesField, { key: "name", label: "名称", required: true },
+            h(Input, { value: v.name, placeholder: "如 F-合作咨询", onChange: function (e) { setFormVal("name", e.target.value); } })),
+          h(RulesField, { key: "trait", label: "判定标准", required: true },
+            h(Input.TextArea, { autoSize: { minRows: 2, maxRows: 5 }, value: v.trait, placeholder: "什么样的评论归到这一类", onChange: function (e) { setFormVal("trait", e.target.value); } })),
+          h(RulesField, { key: "reply", label: "回复处理", help: "AI 看到这类评论后要不要回复" },
+            h(Select, { value: v.reply || undefined, style: { width: "100%" }, placeholder: "选择回复处理", options: REPLY_OPTIONS.map(function (x) { return { value: x, label: x }; }), onChange: function (val) { setFormVal("reply", val); } })),
+          h(RulesField, { key: "order", label: "顺序", required: true, help: "数字越小越靠前" },
+            h(InputNumber, { value: v.order == null || v.order === "" ? null : Number(v.order), style: { width: 140 }, onChange: function (val) { setFormVal("order", val); } }))
+        ];
         return h(RulesFormModal, { open: true, title: title, error: f.error, onCancel: function () { setForm(null); }, onSubmit: submitForm }, fields);
       }
 
@@ -1151,26 +1105,10 @@ export function createPlugin(require) {
       }
 
       /* ── 表格数据 ─────────────────────────────────────────────────── */
-      var catRows = Object.keys(draft.categories).map(function (code) { return Object.assign({ code: code }, draft.categories[code] || {}); })
+      // 选中历史版本时表格只读展示那一版的内容；切回当前版本继续编辑草稿
+      var shownCats = selIsCurrent ? draft.categories : (((selVer && selVer.data) || {}).categories || {});
+      var catRows = Object.keys(shownCats).map(function (code) { return Object.assign({ code: code }, shownCats[code] || {}); })
         .sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0) || String(a.code).localeCompare(String(b.code)); });
-      var gradeRows = Object.keys(draft.rating.grades).map(function (code) { return Object.assign({ code: code }, draft.rating.grades[code] || {}); })
-        .sort(function (a, b) {
-          var ia = ENGINE_GRADE_CODES.indexOf(a.code); var ib = ENGINE_GRADE_CODES.indexOf(b.code);
-          if (ia < 0) ia = 99; if (ib < 0) ib = 99;
-          return ia - ib || String(a.code).localeCompare(String(b.code));
-        });
-      function ruleRows(scope) {
-        var bag = scope === "rating" ? draft.rating.rules : draft.rules;
-        var order = ENGINE_RULE_KEYS[scope] || [];
-        return Object.keys(bag).map(function (key) {
-          var r = readRuleValue(bag[key]);
-          return { key: key, pattern: r.pattern, flags: r.flags };
-        }).sort(function (a, b) {
-          var ia = order.indexOf(a.key); var ib = order.indexOf(b.key);
-          if (ia < 0) ia = 99; if (ib < 0) ib = 99;
-          return ia - ib || a.key.localeCompare(b.key);
-        });
-      }
 
       var catCols = [
         { title: "顺序", dataIndex: "order", width: 64, align: "center", render: function (v) { return String(v == null ? "" : v); } },
@@ -1184,40 +1122,7 @@ export function createPlugin(require) {
               delBtn("删除分类 " + r.code + "？", "保存为新版本后生效；旧版本仍可回滚。", function () { patch(function (next) { removeCategory(next, r.code); }); }));
           } }
       ];
-
-      var gradeCols = [
-        { title: "等级", dataIndex: "code", width: 76, render: function (v) { return h(Tag, { color: RULES_GRADE_TONE[v] || "default", style: { margin: 0, fontWeight: 600 } }, v); } },
-        { title: "名称", dataIndex: "name", width: 150, render: function (v) { return h("strong", null, v || "-"); } },
-        { title: "判定标准", dataIndex: "desc", render: function (v) { return v || h(Muted, null, "（未填写）"); } },
-        { title: "建议动作", dataIndex: "action", width: 130 },
-        { title: "操作", key: "op", width: 132, render: function (_, r) {
-            return h(Space, { size: 0 },
-              h(Button, { size: "small", type: "link", onClick: function () { openGrade(r.code); } }, "编辑"),
-              delBtn("删除评级 " + r.code + "？", isEngineGrade(r.code) ? "判定引擎固定使用 S/A/B/C/X，删除后评级会出错。" : "保存为新版本后生效；旧版本仍可回滚。", function () { patch(function (next) { removeGrade(next, r.code); }); }));
-          } }
-      ];
-
-      function ruleCols(scope) {
-        var info = RULE_KEY_INFO[scope] || {};
-        return [
-          { title: "规则键", dataIndex: "key", width: 150, render: function (k) {
-              return h("span", { style: { display: "inline-flex", alignItems: "center", gap: "6px" } },
-                h("code", { className: "lg-mono", style: { fontSize: "12px" } }, k),
-                isEngineRule(scope, k) ? h(Tag, { color: "default", style: { margin: 0, fontSize: "10px" } }, "内置") : null);
-            } },
-          { title: "说明", key: "info", width: 230, render: function (_, r) { return h("span", { style: { fontSize: "12px" } }, info[r.key] || h(Muted, null, "自定义规则")); } },
-          { title: "匹配模式（正则）", dataIndex: "pattern", ellipsis: true, render: function (v, r) {
-              return h(Tooltip, { title: h("span", { style: { wordBreak: "break-all" } }, r.pattern) },
-                h("code", { className: "lg-mono", style: { fontSize: "12px" } }, r.pattern));
-            } },
-          { title: "标志", dataIndex: "flags", width: 64, align: "center", render: function (v) { return v ? h("code", { className: "lg-mono" }, v) : h(Muted, null, "—"); } },
-          { title: "操作", key: "op", width: 132, render: function (_, r) {
-              return h(Space, { size: 0 },
-                h(Button, { size: "small", type: "link", onClick: function () { openRule(scope, r.key); } }, "编辑"),
-                delBtn("删除规则 " + r.key + "？", isEngineRule(scope, r.key) ? "判定引擎固定引用该键，删除后对应判定会出错。" : "保存为新版本后生效；旧版本仍可回滚。", function () { patch(function (next) { removeRule(next, scope, r.key); }); }));
-            } }
-        ];
-      }
+      if (!selIsCurrent) catCols = catCols.filter(function (c) { return c.key !== "op"; });
 
       function section(title, desc, actions, table) {
         return h(Card, null,
@@ -1228,48 +1133,52 @@ export function createPlugin(require) {
           table);
       }
 
+      var versionOpts = versions.slice().reverse().map(function (v) {
+        return { value: Number(v.no), label: "v" + v.no + (Number(v.no) === curNo ? " · 当前" : "") + " · " + (SOURCE_LABEL[v.source] || v.source || "") };
+      });
+
       return h("div", { className: "lg-rules" },
         h("div", { className: "lg-rules-bar" },
-          h("div", { style: { flex: "1 1 280px", minWidth: 0 } },
+          h("div", { style: { flex: "1 1 380px", minWidth: 0 } },
             h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } },
-              h("b", { style: { fontSize: "13.5px" } }, "判断标准 · 当前版本 v" + data.current),
-              dirty ? h(Tag, { color: "orange", style: { margin: 0 } }, "有未保存的修改") : h(Tag, { color: "default", style: { margin: 0 } }, "与已保存版本一致")),
-            h("div", { className: "lg-muted", style: { marginTop: "3px" } }, "在下面的表格里直接增删改；改完点「保存为新版本」生成 v" + (Number(data.current) + 1) + "，原版本不受影响、可随时回滚。")
+              h("b", { style: { fontSize: "13.5px" } }, "判断标准"),
+              dirty ? h(Tag, { color: "orange", style: { margin: 0 } }, "有未保存的修改") : h(Tag, { color: "default", style: { margin: 0 } }, "与已保存版本一致"),
+              h("span", { style: { display: "inline-flex", alignItems: "center", gap: "6px" } },
+                h("span", { className: "lg-muted", style: { fontSize: "12.5px" } }, "规则版本"),
+                h(Select, {
+                  size: "small", style: { minWidth: 176 }, value: selNo, options: versionOpts, onChange: pickVersion,
+                  "aria-label": "规则版本"
+                })
+              )
+            ),
+            h("div", { className: "lg-muted", style: { marginTop: "3px" } }, selIsCurrent
+              ? "只维护评论分类标准：在下面的表格里增删改，改完点「保存为新版本」生成 v" + (curNo + 1) + "；旧版本可在「规则版本」里回看或替换。"
+              : "正在查看历史版本 v" + selNo + "（只读）：点「替换为当前版本」回滚到这一版，或在「规则版本」下拉切回当前版本继续编辑。")
           ),
           h(Space, { size: 8, wrap: true },
-            h(Btn, { disabled: !dirty || saving, onClick: discard }, "放弃修改"),
-            h(Btn, { primary: true, disabled: !dirty || saving, onClick: saveNew }, saving ? "保存中…" : "保存为新版本"))
+            h(Btn, { disabled: !selIsCurrent || !dirty || saving, onClick: discard }, "放弃修改"),
+            h(Btn, { primary: true, disabled: !selIsCurrent || !dirty || saving, onClick: saveNew }, saving ? "保存中…" : "保存为新版本"))
         ),
         msg ? (msg.kind === "err" ? h(Err, null, msg.text) : h(Ok, null, msg.text)) : null,
-        h(Card, null,
-          h("p", { style: S.cardTitle }, "规则版本"),
-          h(Muted, null, "AI 每迭代一次就新增一个版本，不覆盖旧版；「替换」只改当前指针，旧版一直可回滚。"),
-          h(VersionTable, { versions: data.versions, current: data.current, onView: viewVersion, onSwitch: switchTo }),
-          viewing ? h("div", { style: { marginTop: "10px", display: "flex", flexDirection: "column", gap: "8px" } },
-            h("strong", null, "v" + viewing.no + " 与上一版差异"),
-            h(DiffTable, { diff: diffOf(viewing.prev, viewing.data) }),
-            h(Btn, { onClick: function () { setViewing(null); } }, "收起")
-          ) : null
-        ),
+        selVer ? h("div", { className: "lg-rules-ver" },
+          h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", flex: "1 1 260px", minWidth: 0 } },
+            h("b", { style: { fontSize: "13px" } }, "v" + selVer.no),
+            selIsCurrent ? h(Tag, { color: "cyan", style: { margin: 0 } }, "当前使用") : h(Tag, { style: { margin: 0 } }, "历史版本"),
+            h("span", { className: "lg-muted", style: { fontSize: "12px" } },
+              [SOURCE_LABEL[selVer.source] || selVer.source || "", fmtTime(selVer.createdAt), selVer.note || selVer.summary || ""].filter(Boolean).join(" · "))),
+          h(Space, { size: 8, wrap: true },
+            h(Btn, { size: "small", disabled: !selPrev, onClick: function () { setDiffOpen(true); } }, selPrev ? "查看与上一版的变更" : "首个版本，无上一版"),
+            selIsCurrent ? null : h(Btn, { size: "small", onClick: function () { switchTo(selVer.no); } }, "替换为当前版本"))
+        ) : null,
         section("评论分类标准", "判断一条评论属于哪类行为（A 意向 / B 共鸣 / C 附和 / D 同行 / E 未命中）。",
-          [h(Btn, { onClick: function () { openCat(""); } }, "新增分类")],
+          selIsCurrent ? [h(Btn, { onClick: function () { openCat(""); } }, "新增分类")] : [],
           h(Table, { rowKey: "code", size: "small", columns: catCols, dataSource: catRows, pagination: false, scroll: { x: 860 }, locale: { emptyText: "还没有分类，点「新增分类」" } })),
-        section("线索评级标准", "判断这个人值不值得跟进（S 强动机 → X 排除）；资料年龄超过上限直接判 X。",
-          [
-            h("span", { style: { display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px" } },
-              "资料年龄上限",
-              h(InputNumber, { size: "small", min: 1, max: 120, precision: 0, value: draft.rating.ageMax == null ? null : Number(draft.rating.ageMax), style: { width: 72 }, onChange: function (val) { patch(function (next) { setAgeMax(next, val); }); } }),
-              h(Muted, null, "岁")),
-            h(Btn, { onClick: function () { openGrade(""); } }, "新增评级")
-          ],
-          h(Table, { rowKey: "code", size: "small", columns: gradeCols, dataSource: gradeRows, pagination: false, scroll: { x: 860 }, locale: { emptyText: "还没有评级，点「新增评级」" } })),
-        section("分类判定词表", "按词表匹配评论：规则键是判定引擎的引用名，说明列是给人看的；新增键需在引擎里引用才会生效。",
-          [h(Btn, { onClick: function () { openRule("classify", ""); } }, "新增规则")],
-          h(Table, { rowKey: "key", size: "small", columns: ruleCols("classify"), dataSource: ruleRows("classify"), pagination: false, scroll: { x: 1000 }, locale: { emptyText: "还没有规则，点「新增规则」" } })),
-        section("评级判定词表", "评级时的排除 / 加分词表（引流、超龄、非同行等）；规则键同样由引擎引用。",
-          [h(Btn, { onClick: function () { openRule("rating", ""); } }, "新增规则")],
-          h(Table, { rowKey: "key", size: "small", columns: ruleCols("rating"), dataSource: ruleRows("rating"), pagination: false, scroll: { x: 1000 }, locale: { emptyText: "还没有规则，点「新增规则」" } })),
-        form ? renderForm() : null
+        form ? renderForm() : null,
+        selVer ? h(Modal, {
+          open: diffOpen, title: "v" + selVer.no + " 与上一版（v" + (selVer.no - 1) + "）的变更",
+          width: 760, onCancel: function () { setDiffOpen(false); },
+          footer: [h(Btn, { key: "ok", type: "primary", onClick: function () { setDiffOpen(false); } }, "关闭")]
+        }, h(DiffTable, { diff: diffOf(selPrev ? (selPrev.data || {}) : {}, selVer.data || {}) })) : null
       );
     }
 

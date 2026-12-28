@@ -9,7 +9,7 @@
  *   4. 服务端兜底校验 validateRulesPayload
  *   5. 版本库：保存为新版本、旧版不变、差异忽略 _meta、替换回滚
  *   6. flow-status 的 rules 节点随版本号变化
- *   7. 前端契约：判断标准页不再用 JSON 文本框，而是表格 + 表单
+ *   7. 前端契约：判断标准页只维护评论分类标准（表格 + 表单），版本用下拉，评级与词表不在界面展示
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -125,8 +125,15 @@ try {
   const clientSrc = fs.readFileSync(path.join(ROOT, "src/client.js"), "utf8");
   clientSrc.includes("function RulesPage") && clientSrc.includes("validateCategory") && clientSrc.includes("upsertCategory") && clientSrc.includes("removeCategory")
     ? ok("判断标准页调用 rules-model 的分类增删改") : bad("src/client.js 未接入 rules-model 分类操作");
-  ["评论分类标准", "线索评级标准", "分类判定词表", "评级判定词表", "新增分类", "新增评级", "新增规则", "放弃修改", "保存为新版本"].every((k) => clientSrc.includes(k))
-    ? ok("判断标准页包含四张表格与增删改按钮") : bad("src/client.js 缺少判断标准页的表格 / 按钮：" + ["评论分类标准", "线索评级标准", "分类判定词表", "评级判定词表", "新增分类", "新增评级", "新增规则", "放弃修改", "保存为新版本"].filter((k) => !clientSrc.includes(k)).join(","));
+  ["评论分类标准", "新增分类", "放弃修改", "保存为新版本"].every((k) => clientSrc.includes(k))
+    ? ok("判断标准页包含评论分类标准表格与增删改 / 保存按钮") : bad("src/client.js 缺少判断标准页的表格 / 按钮：" + ["评论分类标准", "新增分类", "放弃修改", "保存为新版本"].filter((k) => !clientSrc.includes(k)).join(","));
+  const rpStart = clientSrc.indexOf("function RulesPage(props)");
+  const rpEnd = clientSrc.indexOf("function TalkPage(props)", rpStart);
+  const rulesPageSrc = rpStart >= 0 && rpEnd > rpStart ? clientSrc.slice(rpStart, rpEnd) : "";
+  rulesPageSrc && !/线索评级标准|分类判定词表|评级判定词表|新增评级|新增规则|openGrade|openRule|gradeCols|ruleCols|VersionTable/.test(rulesPageSrc)
+    ? ok("判断标准页不再展示评级标准 / 判定词表，版本区不再是表格") : bad("判断标准页仍残留评级 / 词表 / 版本表格");
+  /规则版本/.test(rulesPageSrc) && /h\(Select/.test(rulesPageSrc) && /pickVersion/.test(rulesPageSrc)
+    ? ok("规则版本改为下拉选择（pickVersion）") : bad("判断标准页未接入规则版本下拉");
   !clientSrc.includes("JSON 解析失败") && !clientSrc.includes("style: S.ta, value: draft")
     ? ok("判断标准页已移除 JSON 文本框") : bad("src/client.js 仍残留 JSON 文本框");
   const apiSrc = fs.readFileSync(path.join(ROOT, "lib/api.js"), "utf8");
