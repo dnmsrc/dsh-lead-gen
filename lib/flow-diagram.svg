@@ -322,15 +322,16 @@
         <path data-edge-from="find" data-edge-to="candidates" data-edge-label="生成候选" data-edge-key="3" data-edge-id="e-find-candidates" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="487,393;487,465" d="M 487 393 L 487 465" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="goal" data-edge-to="agent" data-edge-label="交给助手" data-edge-key="4" data-edge-id="e-goal-agent" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,243;227.5,243;227.5,161;281,161;281,145" d="M 198 243 L 219.5 243 Q 227.5 243 227.5 235 L 227.5 169 Q 227.5 161 235.5 161 L 273 161 Q 281 161 281 153 L 281 145" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="leads" data-edge-to="reviewTalk" data-edge-label="挑人 · 话术" data-edge-key="5" data-edge-id="e-leads-review" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="851,517;851,589" d="M 851 517 L 851 589" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="login" data-edge-to="fetch" data-edge-label="带登录态" data-edge-key="6" data-edge-id="e-login-fetch" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="562,243;669,243;669,341" d="M 562 243 L 661 243 Q 669 243 669 251 L 669 341" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="login" data-edge-to="fetch" data-edge-label="带登录态" data-edge-key="6" data-edge-id="e-login-fetch" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="669,269;669,341" d="M 669 269 L 669 341" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
         <path data-edge-from="reply" data-edge-to="sent" data-edge-label="回复记录" data-edge-key="7" data-edge-id="e-reply-sent" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="1033,393;1033,465" d="M 1033 393 L 1033 465" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="reviewVideo" data-edge-to="fetch" data-edge-label="通过后抓取" data-edge-key="8" data-edge-id="e-review-fetch" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="511,589;511,573;576.5,573;576.5,367;594,367" d="M 511 589 L 511 581 Q 511 573 519 573 L 568.5 573 Q 576.5 573 576.5 565 L 576.5 375 Q 576.5 367 584.5 367 L 594 367" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="reviewComment" data-edge-to="leads" data-edge-label="S/A 进线索池" data-edge-key="9" data-edge-id="e-review-leads" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="744,615;773.5,615;773.5,533;827,533;827,517" d="M 744 615 L 765.5 615 Q 773.5 615 773.5 607 L 773.5 541 Q 773.5 533 781.5 533 L 819 533 Q 827 533 827 525 L 827 517" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="reviewTalk" data-edge-to="reply" data-edge-label="批准后发送" data-edge-key="10" data-edge-id="e-review-reply" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="926,615;955.5,615;955.5,325;1033,325;1033,341" d="M 926 615 L 947.5 615 Q 955.5 615 955.5 607 L 955.5 333 Q 955.5 325 963.5 325 L 1025 325 Q 1033 325 1033 333 L 1033 341" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="rules" data-edge-to="agent" data-edge-label="判定标准 · 话术" data-edge-key="11" data-edge-id="e-rules-agent" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="305,217;305,145" d="M 305 217 L 305 145" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="xlsx" data-edge-to="reviewComment" data-edge-label="待你复核" data-edge-key="12" data-edge-id="e-xlsx-review" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="669,517;669,589" d="M 669 517 L 669 589" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="you" data-edge-to="goal" data-edge-label="录入 / 管理目标" data-edge-key="13" data-edge-id="e-you-goal" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="123,145;123,217" d="M 123 145 L 123 217" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="you" data-edge-to="reviewVideo" data-edge-label="保留 / 剔除候选" data-edge-key="14" data-edge-id="e-you-review" data-edge-role="" data-composition-points="48,119;20,119;20,615;412,615" d="M 48 119 L 28 119 Q 20 119 20 127 L 20 607 Q 20 615 28 615 L 412 615" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="rules" data-edge-to="agent" data-edge-label="判定标准" data-edge-key="11" data-edge-id="e-rules-agent" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="305,217;305,145" d="M 305 217 L 305 145" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="talk" data-edge-to="agent" data-edge-label="回复话术" data-edge-key="12" data-edge-id="e-talk-agent" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="487,217;487,36;305,36;305,93" d="M 487 217 L 487 44 Q 487 36 479 36 L 313 36 Q 305 36 305 44 L 305 93" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="xlsx" data-edge-to="reviewComment" data-edge-label="待你复核" data-edge-key="13" data-edge-id="e-xlsx-review" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="669,517;669,589" d="M 669 517 L 669 589" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="you" data-edge-to="goal" data-edge-label="录入 / 管理目标" data-edge-key="14" data-edge-id="e-you-goal" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="123,145;123,217" d="M 123 145 L 123 217" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="you" data-edge-to="reviewVideo" data-edge-label="保留 / 剔除候选" data-edge-key="15" data-edge-id="e-you-review" data-edge-role="" data-composition-points="48,119;20,119;20,615;412,615" d="M 48 119 L 28 119 Q 20 119 20 127 L 20 607 Q 20 615 28 615 L 412 615" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
 
         <path class="a-default" data-bypass-for="reviewVideo" data-edge-id="b-candidates-fetch" data-edge-from="candidates" data-edge-to="fetch" data-edge-label="筛选后抓取" d="M 487 517 L 487 548 Q 487 556 495 556 L 570 556 Q 578 556 578 548 L 578 375 Q 578 367 586 367 L 594 367" stroke-width="1.4" marker-end="url(#arrowhead)" style="display:none"/>
         <path class="a-default" data-bypass-for="reviewComment" data-edge-id="b-xlsx-leads" data-edge-from="xlsx" data-edge-to="leads" data-edge-label="S/A 进线索池" d="M 669 517 L 669 548 Q 669 556 677 556 L 752 556 Q 760 556 760 548 L 760 499 Q 760 491 768 491 L 776 491" stroke-width="1.4" marker-end="url(#arrowhead)" style="display:none"/>
@@ -369,27 +370,41 @@
           <text data-detail="context" x="123" y="255" class="t-muted" font-size="8" text-anchor="middle">多个目标 · 点击打开</text>
         </g>
 
-        <g id="node-rules" data-node-id="rules" data-node-label="标准与话术" tabindex="0" role="button" aria-label="聚焦标准与话术，判定细则 · 回复话术, 输入" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="判定细则 · 回复话术" data-node-context="输入" data-state="idle">
-          <title>标准与话术 · 判定细则 · 回复话术 · 输入</title>
+        <g id="node-rules" data-node-id="rules" data-node-label="判断标准" tabindex="0" role="button" aria-label="聚焦判断标准，评级细则 · 点击打开, 输入" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="评级细则 · 点击打开" data-node-context="输入" data-state="idle">
+          <title>判断标准 · 评级细则 · 点击打开 · 输入</title>
           <rect x="230" y="217" width="150" height="52" rx="8" class="c-mask"/>
           <rect x="230" y="217" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:12" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-frontend" transform="translate(236 223) scale(0.6875)">
             <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="305" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">标准与话术</text>
-          <text data-detail="context" x="305" y="255" class="t-muted" font-size="8" text-anchor="middle">判定细则 · 回复话术</text>
+          <text data-node-label="" data-detail-anchor="" x="305" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">判断标准</text>
+          <text data-detail="context" x="305" y="255" class="t-muted" font-size="8" text-anchor="middle">评级细则 · 点击打开</text>
+        </g>
+
+        <g id="node-talk" data-node-id="talk" data-node-label="开场话术" tabindex="0" role="button" aria-label="聚焦开场话术，回复模板 · 点击打开, 输入" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="回复模板 · 点击打开" data-node-context="输入" data-state="idle">
+          <title>开场话术 · 回复模板 · 点击打开 · 输入</title>
+          <rect x="412" y="217" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="412" y="217" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-frontend" transform="translate(418 223) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="487" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">开场话术</text>
+          <text data-detail="context" x="487" y="255" class="t-muted" font-size="8" text-anchor="middle">回复模板 · 点击打开</text>
         </g>
 
         <g id="node-login" data-node-id="login" data-node-label="账号登录态" tabindex="0" role="button" aria-label="聚焦账号登录态，扫码一次 · 约 20 天有效, 输入" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="扫码一次 · 约 20 天有效" data-node-context="输入" data-state="idle">
           <title>账号登录态 · 扫码一次 · 约 20 天有效 · 输入</title>
-          <rect x="412" y="217" width="150" height="52" rx="8" class="c-mask"/>
-          <rect x="412" y="217" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-frontend" transform="translate(418 223) scale(0.6875)">
+          <rect x="594" y="217" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="594" y="217" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-frontend" transform="translate(600 223) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="487" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">账号登录态</text>
-          <text data-detail="context" x="487" y="255" class="t-muted" font-size="8" text-anchor="middle">扫码一次 · 约 20 天有效</text>
+          <text data-node-label="" data-detail-anchor="" x="669" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">账号登录态</text>
+          <text data-detail="context" x="669" y="255" class="t-muted" font-size="8" text-anchor="middle">扫码一次 · 约 20 天有效</text>
         </g>
 
         <g id="node-find" data-node-id="find" data-node-label="找视频" tabindex="0" role="button" aria-label="聚焦找视频，Fn1 按目标找候选, 动作" aria-pressed="false" data-node-kind="external" data-node-sublabel="Fn1 按目标找候选" data-node-context="动作" data-state="idle">
@@ -536,8 +551,8 @@
           <text x="851" y="553" class="t-muted" font-size="8" text-anchor="middle">挑人 · 话术</text>
         </g>
         <g data-detail="context" data-edge-from="login" data-edge-to="fetch" data-edge-label="带登录态" data-edge-key="6" data-edge-id="e-login-fetch">
-          <rect x="591.3" y="223" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="615.5" y="233" class="t-edge-dashed" font-size="8" text-anchor="middle">带登录态</text>
+          <rect x="644.8" y="295" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="669" y="305" class="t-edge-dashed" font-size="8" text-anchor="middle">带登录态</text>
         </g>
         <g data-detail="context" data-edge-from="reply" data-edge-to="sent" data-edge-label="回复记录" data-edge-key="7" data-edge-id="e-reply-sent">
           <rect x="1008.8" y="419" width="48.4" height="14" rx="3" class="c-mask"/>
@@ -555,19 +570,23 @@
           <rect x="965.25" y="305" width="58" height="14" rx="3" class="c-mask"/>
           <text x="994.25" y="315" class="t-muted" font-size="8" text-anchor="middle">批准后发送</text>
         </g>
-        <g data-detail="context" data-edge-from="rules" data-edge-to="agent" data-edge-label="判定标准 · 话术" data-edge-key="11" data-edge-id="e-rules-agent">
-          <rect x="264" y="171" width="82" height="14" rx="3" class="c-mask"/>
-          <text x="305" y="181" class="t-edge-dashed" font-size="8" text-anchor="middle">判定标准 · 话术</text>
+        <g data-detail="context" data-edge-from="rules" data-edge-to="agent" data-edge-label="判定标准" data-edge-key="11" data-edge-id="e-rules-agent">
+          <rect x="280.8" y="171" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="305" y="181" class="t-edge-dashed" font-size="8" text-anchor="middle">判定标准</text>
         </g>
-        <g data-detail="context" data-edge-from="xlsx" data-edge-to="reviewComment" data-edge-label="待你复核" data-edge-key="12" data-edge-id="e-xlsx-review">
+        <g data-detail="context" data-edge-from="talk" data-edge-to="agent" data-edge-label="回复话术" data-edge-key="12" data-edge-id="e-talk-agent">
+          <rect x="371.8" y="16" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="396" y="26" class="t-edge-dashed" font-size="8" text-anchor="middle">回复话术</text>
+        </g>
+        <g data-detail="context" data-edge-from="xlsx" data-edge-to="reviewComment" data-edge-label="待你复核" data-edge-key="13" data-edge-id="e-xlsx-review">
           <rect x="644.8" y="543" width="48.4" height="14" rx="3" class="c-mask"/>
           <text x="669" y="553" class="t-muted" font-size="8" text-anchor="middle">待你复核</text>
         </g>
-        <g data-detail="context" data-edge-from="you" data-edge-to="goal" data-edge-label="录入 / 管理目标" data-edge-key="13" data-edge-id="e-you-goal">
+        <g data-detail="context" data-edge-from="you" data-edge-to="goal" data-edge-label="录入 / 管理目标" data-edge-key="14" data-edge-id="e-you-goal">
           <rect x="82" y="171" width="82" height="14" rx="3" class="c-mask"/>
           <text x="123" y="181" class="t-muted" font-size="8" text-anchor="middle">录入 / 管理目标</text>
         </g>
-        <g data-detail="context" data-edge-from="you" data-edge-to="reviewVideo" data-edge-label="保留 / 剔除候选" data-edge-key="14" data-edge-id="e-you-review">
+        <g data-detail="context" data-edge-from="you" data-edge-to="reviewVideo" data-edge-label="保留 / 剔除候选" data-edge-key="15" data-edge-id="e-you-review">
           <rect x="175" y="595" width="82" height="14" rx="3" class="c-mask"/>
           <text x="216" y="605" class="t-muted" font-size="8" text-anchor="middle">保留 / 剔除候选</text>
         </g>

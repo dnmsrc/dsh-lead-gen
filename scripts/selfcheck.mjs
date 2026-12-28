@@ -107,8 +107,19 @@ if (!fs.existsSync(flowSvg)) {
   goalSub && /点击/.test(goalSub) ? ok('目标录入节点副标题提示可点击：' + goalSub) : bad('目标录入节点副标题没提示可点击：' + goalSub);
   clientSrc.includes('function GoalsPage') && clientSrc.includes('id: "goals"') && clientSrc.includes('/api/leadgen/goals')
     ? ok('前端有「本次目标」页，调用 /api/leadgen/goals') : bad('src/client.js 缺本次目标页或接口');
-  clientSrc.includes('props.onNav("goals")') && clientSrc.includes('data-node-id=\\"goal\\"')
-    ? ok('点击目标录入节点跳转到本次目标页') : bad('全流程页缺点击目标录入跳转');
+  // 判断标准与开场话术已拆成两个独立节点，各自可点击跳转到对应页面
+  const rulesSvg = svg.match(/<g id="node-rules"[\s\S]*?<\/g>/);
+  const talkSvg = svg.match(/<g id="node-talk"[\s\S]*?<\/g>/);
+  const rulesLabel = rulesSvg && (rulesSvg[0].match(/data-node-label="([^"]*)"/) || [])[1];
+  const talkLabel = talkSvg && (talkSvg[0].match(/data-node-label="([^"]*)"/) || [])[1];
+  rulesLabel === '判断标准' && talkLabel === '开场话术'
+    ? ok('全流程图节点：判断标准与开场话术已拆开') : bad('全流程图缺拆分后的判断标准 / 开场话术节点：' + rulesLabel + ' / ' + talkLabel);
+  [rulesSvg, talkSvg].every((m) => m && /点击/.test((m[0].match(/data-node-sublabel="([^"]*)"/) || [])[1] || ''))
+    ? ok('判断标准 / 开场话术节点副标题提示可点击') : bad('判断标准 / 开场话术节点副标题没提示可点击');
+  clientSrc.includes('FLOW_NODE_NAV') && /goal: "goals"/.test(clientSrc) && /rules: "rules"/.test(clientSrc)
+    && /talk: "talk"/.test(clientSrc) && clientSrc.includes('FLOW_NODE_NAV[d.nodeId]')
+    && clientSrc.includes('FLOW_NODE_NAV[node.getAttribute')
+    ? ok('点击目标录入 / 判断标准 / 开场话术节点跳转到对应页面') : bad('全流程页缺节点点击跳转映射');
   const apiSrc = fs.readFileSync(path.join(ROOT, 'lib/api.js'), 'utf8');
   apiSrc.includes("PREFIX + '/goals'") ? ok('API：/api/leadgen/goals') : bad('lib/api.js 缺 /goals 路由');
   const storeSrc = fs.readFileSync(path.join(ROOT, 'lib/store.js'), 'utf8');

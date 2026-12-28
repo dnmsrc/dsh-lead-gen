@@ -312,9 +312,9 @@ export function createPlugin(require) {
       ".lgd-zbtn:hover{background:var(--lg-hover);color:var(--lg-text)}",
       ".lgd-zval{min-width:44px;text-align:center;font-size:11.5px;color:var(--lg-muted);font-variant-numeric:tabular-nums}",
       ".lgd-zfit{font-size:11.5px}",
-      // 「目标录入」节点可点击跳转到本次目标页
-      ".lgd-stage [data-node-id=\"goal\"]{cursor:pointer}",
-      ".lgd-stage [data-node-id=\"goal\"]:hover > rect:not(.c-mask){stroke-width:2.6px}",
+      // 可点击跳转的节点：目标录入 → 本次目标；判断标准 → 判断标准；开场话术 → 开场话术
+      ".lgd-stage [data-node-id=\"goal\"],.lgd-stage [data-node-id=\"rules\"],.lgd-stage [data-node-id=\"talk\"]{cursor:pointer}",
+      ".lgd-stage [data-node-id=\"goal\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"rules\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"talk\"]:hover > rect:not(.c-mask){stroke-width:2.6px}",
 
       // 本次目标页
       ".lg-goals{display:flex;flex-direction:column;gap:14px;max-width:980px;width:100%;margin:0 auto}",
@@ -469,6 +469,9 @@ export function createPlugin(require) {
       { key: "classify", node: "reviewComment", edge: "e-xlsx-review", label: "评论复核", pending: "待你复核", done: "已复核" },
       { key: "talk", node: "reviewTalk", edge: "e-leads-review", label: "话术审核", pending: "待你审核", done: "已审核" }
     ];
+
+    // 全流程图里可点击进入对应页面的节点：节点 id → 右侧页面 id
+    var FLOW_NODE_NAV = { goal: "goals", rules: "rules", talk: "talk" };
 
     function FlowLegend(props) {
       var dark = props.tone === "dark";
@@ -758,16 +761,18 @@ export function createPlugin(require) {
         dragRef.current = null;
         if (stageRef.current) stageRef.current.classList.remove("is-dragging");
         try { stageRef.current && stageRef.current.releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
-        // 「目标录入」节点：点一下跳到本次目标页（拖动过画布不算点击）
-        if (e.type === "pointerup" && !movedRef.current && d.nodeId === "goal" && props.onNav) props.onNav("goals");
+        // 可点击节点（目标录入 / 判断标准 / 开场话术）：点一下跳到对应页面（拖动过画布不算点击）
+        var nav = d.nodeId && FLOW_NODE_NAV[d.nodeId];
+        if (e.type === "pointerup" && !movedRef.current && nav && props.onNav) props.onNav(nav);
       }
       function onStageKeyDown(e) {
         if (e.key !== "Enter" && e.key !== " ") return;
         var t = e.target;
         var node = t && t.closest ? t.closest("[data-node-id]") : null;
-        if (node && node.getAttribute("data-node-id") === "goal" && props.onNav) {
+        var nav = node && FLOW_NODE_NAV[node.getAttribute("data-node-id")];
+        if (nav && props.onNav) {
           e.preventDefault();
-          props.onNav("goals");
+          props.onNav(nav);
         }
       }
 
