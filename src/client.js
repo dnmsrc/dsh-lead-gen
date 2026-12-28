@@ -332,7 +332,6 @@ export function createPlugin(require) {
       ".lg-rules-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:10px 13px;border-radius:12px;border:1px solid var(--lg-line);background:var(--lg-card-bg);box-shadow:var(--lg-card-sh);backdrop-filter:blur(10px)}",
       ".lg-rules-hd{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;justify-content:space-between}",
       ".lg-rules-hd p{margin:0}",
-      ".lg-rules-ver{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:8px 13px;border-radius:12px;border:1px solid var(--lg-line);background:var(--lg-card-bg);box-shadow:var(--lg-card-sh)}",
       ".lg-rules .ant-table-wrapper .ant-table{background:transparent}",
 
       // 抓取结果：左侧目标树（目标 → Fn1 / Fn2）+ 右侧内容区。
@@ -986,7 +985,6 @@ export function createPlugin(require) {
       var g = useGet("/api/leadgen/rules", sid);
       var ms = React.useState(null); var msg = ms[0]; var setMsg = ms[1];
       var vs = React.useState(null); var viewNo = vs[0]; var setViewNo = vs[1];
-      var dos = React.useState(false); var diffOpen = dos[0]; var setDiffOpen = dos[1];
       var ds = React.useState(null); var draft = ds[0]; var setDraft = ds[1];
       var fs = React.useState(null); var form = fs[0]; var setForm = fs[1];
       var ss = React.useState(false); var saving = ss[0]; var setSaving = ss[1];
@@ -1007,7 +1005,6 @@ export function createPlugin(require) {
       var curNo = Number(data.current);
       var selNo = viewNo == null ? curNo : Number(viewNo);
       var selVer = versions.filter(function (v) { return Number(v.no) === selNo; })[0] || null;
-      var selPrev = versions.filter(function (v) { return Number(v.no) === selNo - 1; })[0] || null;
       var selIsCurrent = selNo === curNo;
 
       function patch(fn) {
@@ -1019,13 +1016,13 @@ export function createPlugin(require) {
       function pickVersion(no) {
         var n = Number(no);
         setViewNo(n === curNo ? null : n);
-        setDiffOpen(false);
+        setMsg(null);
       }
 
       function switchTo(no) {
         if (dirty) { setMsg({ kind: "err", text: "有未保存的修改：请先「保存为新版本」或「放弃修改」，再替换版本。" }); return; }
         apiPost("/api/leadgen/rules/switch", sid, { version: no })
-          .then(function () { setMsg({ kind: "ok", text: "已切换到 v" + no }); setViewNo(null); setDiffOpen(false); setForm(null); g.reload(); })
+          .then(function () { setMsg({ kind: "ok", text: "已切换到 v" + no }); setViewNo(null); setForm(null); g.reload(); })
           .catch(function (e) { setMsg({ kind: "err", text: "切换失败：" + String(e.message || e) }); });
       }
 
@@ -1044,7 +1041,7 @@ export function createPlugin(require) {
           payload: payload, source: "manual", note: "手动维护",
           summary: "手动维护（" + changed + " 处变更）"
         })
-          .then(function (r) { setMsg({ kind: "ok", text: "已新增 v" + r.version.no + "（" + r.diff.length + " 处变更）" }); setViewNo(null); setDiffOpen(false); setForm(null); g.reload(); })
+          .then(function (r) { setMsg({ kind: "ok", text: "已新增 v" + r.version.no + "（" + r.diff.length + " 处变更）" }); setViewNo(null); setForm(null); g.reload(); })
           .catch(function (e) { setMsg({ kind: "err", text: "保存失败：" + String(e.message || e) }); })
           .then(function () { setSaving(false); });
       }
@@ -1127,7 +1124,7 @@ export function createPlugin(require) {
       function section(title, desc, actions, table) {
         return h(Card, null,
           h("div", { className: "lg-rules-hd" },
-            h("div", null, h("p", { style: S.cardTitle }, title), h(Muted, null, desc)),
+            h("div", null, h("p", { style: S.cardTitle }, title), desc ? h(Muted, null, desc) : null),
             h(Space, { size: 8, wrap: true }, actions)
           ),
           table);
@@ -1152,33 +1149,22 @@ export function createPlugin(require) {
               )
             ),
             h("div", { className: "lg-muted", style: { marginTop: "3px" } }, selIsCurrent
-              ? "只维护评论分类标准：在下面的表格里增删改，改完点「保存为新版本」生成 v" + (curNo + 1) + "；旧版本可在「规则版本」里回看或替换。"
-              : "正在查看历史版本 v" + selNo + "（只读）：点「替换为当前版本」回滚到这一版，或在「规则版本」下拉切回当前版本继续编辑。")
+              ? "改完保存为新版本。"
+              : "历史版本，只读。")
           ),
           h(Space, { size: 8, wrap: true },
-            h(Btn, { disabled: !selIsCurrent || !dirty || saving, onClick: discard }, "放弃修改"),
-            h(Btn, { primary: true, disabled: !selIsCurrent || !dirty || saving, onClick: saveNew }, saving ? "保存中…" : "保存为新版本"))
+            selIsCurrent ? [
+              h(Btn, { key: "discard", disabled: !dirty || saving, onClick: discard }, "放弃修改"),
+              h(Btn, { key: "save", primary: true, disabled: !dirty || saving, onClick: saveNew }, saving ? "保存中…" : "保存为新版本")
+            ] : [
+              h(Btn, { key: "switch", primary: true, onClick: function () { switchTo(selVer.no); } }, "替换为当前版本")
+            ])
         ),
         msg ? (msg.kind === "err" ? h(Err, null, msg.text) : h(Ok, null, msg.text)) : null,
-        selVer ? h("div", { className: "lg-rules-ver" },
-          h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", flex: "1 1 260px", minWidth: 0 } },
-            h("b", { style: { fontSize: "13px" } }, "v" + selVer.no),
-            selIsCurrent ? h(Tag, { color: "cyan", style: { margin: 0 } }, "当前使用") : h(Tag, { style: { margin: 0 } }, "历史版本"),
-            h("span", { className: "lg-muted", style: { fontSize: "12px" } },
-              [SOURCE_LABEL[selVer.source] || selVer.source || "", fmtTime(selVer.createdAt), selVer.note || selVer.summary || ""].filter(Boolean).join(" · "))),
-          h(Space, { size: 8, wrap: true },
-            h(Btn, { size: "small", disabled: !selPrev, onClick: function () { setDiffOpen(true); } }, selPrev ? "查看与上一版的变更" : "首个版本，无上一版"),
-            selIsCurrent ? null : h(Btn, { size: "small", onClick: function () { switchTo(selVer.no); } }, "替换为当前版本"))
-        ) : null,
-        section("评论分类标准", "判断一条评论属于哪类行为（A 意向 / B 共鸣 / C 附和 / D 同行 / E 未命中）。",
+        section("评论分类标准", "",
           selIsCurrent ? [h(Btn, { onClick: function () { openCat(""); } }, "新增分类")] : [],
           h(Table, { rowKey: "code", size: "small", columns: catCols, dataSource: catRows, pagination: false, scroll: { x: 860 }, locale: { emptyText: "还没有分类，点「新增分类」" } })),
         form ? renderForm() : null,
-        selVer ? h(Modal, {
-          open: diffOpen, title: "v" + selVer.no + " 与上一版（v" + (selVer.no - 1) + "）的变更",
-          width: 760, onCancel: function () { setDiffOpen(false); },
-          footer: [h(Btn, { key: "ok", type: "primary", onClick: function () { setDiffOpen(false); } }, "关闭")]
-        }, h(DiffTable, { diff: diffOf(selPrev ? (selPrev.data || {}) : {}, selVer.data || {}) })) : null
       );
     }
 
@@ -1845,11 +1831,40 @@ export function createPlugin(require) {
 
     var PAGE = { flow: FlowPage, goals: GoalsPage, results: ResultsPage, rules: RulesPage, talk: TalkPage, leads: LeadsPage, settings: SettingsPage };
 
+    // 获客页签的选中状态按会话记住：切到别的视图或刷新页面后再回到「获客」，仍停留在原页签
+    var TAB_CACHE = {};
+    function tabKeyOf(sid) { return "dsh-leadgen:tab:" + (sid || ""); }
+    function readActiveTab(sid) {
+      var key = tabKeyOf(sid);
+      if (TAB_CACHE[key]) return TAB_CACHE[key];
+      var v = "";
+      try { v = window.sessionStorage.getItem(key) || ""; } catch (e) { v = ""; }
+      if (!v || !TABS.some(function (t) { return t.id === v; })) v = "flow";
+      TAB_CACHE[key] = v;
+      return v;
+    }
+    function rememberActiveTab(sid, id) {
+      var key = tabKeyOf(sid);
+      TAB_CACHE[key] = id;
+      try { window.sessionStorage.setItem(key, id); } catch (e) { /* 隐私模式等不可写时仅保留内存态 */ }
+    }
+
     function LeadgenView(props) {
-      var state = React.useState("flow");
+      var sid = sessionOf(props);
+      var state = React.useState(function () { return readActiveTab(sid); });
       var active = state[0];
       var setActive = state[1];
-      var sid = sessionOf(props);
+      var sidRef = React.useRef(sid);
+      // 同一实例切换到另一个会话时，读取那个会话记住的页签
+      React.useEffect(function () {
+        if (sidRef.current === sid) return;
+        sidRef.current = sid;
+        setActive(readActiveTab(sid));
+      }, [sid]);
+      function goTab(id) {
+        rememberActiveTab(sid, id);
+        setActive(id);
+      }
       var tone = useTone();
       var Page = PAGE[active] || FlowPage;
       // 关掉 antd 的点击波纹（wave）：它走 rc-util render → react-dom/client.createRoot，
@@ -1872,14 +1887,14 @@ export function createPlugin(require) {
           var on = t.id === active;
           return h("button", {
             key: t.id, type: "button", role: "tab", "aria-selected": on, className: "lg-tab",
-            onClick: function () { setActive(t.id); }
+            onClick: function () { goTab(t.id); }
           },
             h("span", { className: "lg-tab-dot", style: { opacity: on ? 1 : 0 } }),
             t.label
           );
         })),
         h("div", { className: "lg-body" + (active === "flow" ? " is-flow" : "") + (active === "results" ? " is-results" : "") },
-          sid ? h(Page, { sid: sid, onNav: setActive, tone: tone }) : h("div", { className: "lg-note is-err" }, "未识别到会话 ID，请刷新页面后重试。")
+          sid ? h(Page, { sid: sid, onNav: goTab, tone: tone }) : h("div", { className: "lg-note is-err" }, "未识别到会话 ID，请刷新页面后重试。")
         )
       ));
     }
