@@ -125,6 +125,15 @@ if (!fs.existsSync(flowSvg)) {
   const storeSrc = fs.readFileSync(path.join(ROOT, 'lib/store.js'), 'utf8');
   storeSrc.includes('export function readGoals') && storeSrc.includes('export function addGoal') && storeSrc.includes('export function updateGoal') && storeSrc.includes('export function removeGoal')
     ? ok('store：目标增 / 改 / 删 / 查（goals.json，可多个）') : bad('lib/store.js 目标存储不完整');
+
+  // 判断标准页：结构化表格 + 表单增删改（不再用 JSON 文本框），增删改走 lib/rules-model.js
+  fs.existsSync(path.join(ROOT, 'lib/rules-model.js')) ? ok('lib/rules-model.js（规则增删改纯函数）') : bad('缺少 lib/rules-model.js');
+  fs.existsSync(path.join(ROOT, 'scripts/selftest-rules.mjs')) ? ok('scripts/selftest-rules.mjs') : bad('缺少 scripts/selftest-rules.mjs');
+  ['评论分类标准', '线索评级标准', '分类判定词表', '评级判定词表', '新增分类', '新增评级', '新增规则', '放弃修改', '保存为新版本'].every((k) => clientSrc.includes(k))
+    && clientSrc.includes('validateCategory') && clientSrc.includes('upsertRule') && clientSrc.includes('removeGrade')
+    && !clientSrc.includes('JSON 解析失败') && !clientSrc.includes('style: S.ta, value: draft')
+    ? ok('判断标准页：四张表格 + 表单增删改（无 JSON 文本框）') : bad('判断标准页结构约束未满足（表格 / 表单增删改）');
+  apiSrc.includes('validateRulesPayload') ? ok('API：规则新增带服务端校验') : bad('lib/api.js 未接入规则校验');
 }
 
 console.log(fails.length ? '\n[selfcheck] 失败 ' + fails.length + ' 项' : '\n[selfcheck] 全部通过');
