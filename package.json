@@ -26,6 +26,7 @@
   },
   "files": [
     "lib",
+    "src",
     "cordis.patch.yml",
     "skills",
     "scripts",
@@ -57,7 +58,13 @@
     "doctor": "node skills/douyin-comments/bin/doctor.mjs",
     "selftest:rating": "node skills/douyin-comments/bin/selftest-rating.mjs",
     "build:flow": "node scripts/build-flow.mjs",
+    "build:client": "node scripts/build-client.mjs",
     "selftest:flow": "node scripts/selftest-flow.mjs",
     "selftest:goals": "node scripts/selftest-goals.mjs"
+  },
+  "devDependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "antd": "^6.7.5",
+    "esbuild": "^0.28.2"
   }
 }

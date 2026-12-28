@@ -1,12 +1,15 @@
 /**
- * run-multigoal-e2e.mjs — 多目标并行 Fn1 真实端到端测试（会真实联网搜索抖音，耗时数分钟）。
+ * run-multigoal-e2e.mjs — 多目标 Fn1 真实端到端测试（会真实联网搜索抖音，串行低频，耗时十几分钟）。
+ *
+ * 2026-12-28 起：执行方式由并行改为「串行 + 拟人低频」（后台窗口会暂停懒加载导致结果被截断；
+ * 并发搜索会触发限流）。每个关键词只有 has_more=0 才算全量，验证 2 会逐个打印是否到底。
  *
  * 步骤：
  *   1) 读本次会话目标（g1 土木 / g2 电气）
  *   2) 为每个目标各自总结一组筛选关键词（互不复用），写进 plans
  *   3) 调用 skills/douyin-comments/bin/find.mjs --plans-json ...（与 lead_gen_find 工具同一条链路）
  *   4) 把真实产物同步进会话（flow / leads）
- *   5) 输出四个验证项的数据：目标区分、关键词、并行与隔离、待人工审核清单
+ *   5) 输出验证项的数据：目标区分、关键词（含是否到底）、串行与隔离、待人工审核清单
  *
  * 用法：node scripts/run-multigoal-e2e.mjs
  */
@@ -84,7 +87,7 @@ const fn1 = view.fn1;
 // ── 验证输出 ─────────────────────────────────────────────────────────────
 console.log('\n===== 验证 1：不同目标的视频筛选与区分 =====');
 if (!fn1) { console.log('没有 Fn1 产物'); process.exit(2); }
-console.log('批次:', fn1.stamp, '| 并行:', fn1.parallel, '| 目标数:', fn1.runs.length);
+console.log('批次:', fn1.stamp, '| 并行:', fn1.parallel, '| 目标数:', fn1.runs.length, '| 全部到底:', fn1.complete);
 for (const r of fn1.runs) {
   console.log('-', r.goalId, '|', r.goalText);
   console.log('   关键词:', r.keywords.join(' / '));
@@ -97,17 +100,17 @@ for (const r of fn1.runs) {
 console.log('\n===== 验证 2：关键词质量（每个关键词抓到多少 / 去重后新增多少）=====');
 for (const r of fn1.runs) {
   for (const k of r.keywordLog) {
-    console.log('-', r.goalId, '|', k.kw, '| 抓到', k.got, '条 | 新增', k.fresh, '条 | 耗时', Math.round((k.ms || 0) / 1000) + 's', k.err ? '| 失败: ' + k.err : '');
+    console.log('-', r.goalId, '|', k.kw, '| 抓到', k.got, '条 | 新增', k.fresh, '条 | 耗时', Math.round((k.ms || 0) / 1000) + 's', '| 是否到底:', k.complete ? '是(has_more=0)' : '否(' + (k.stopReason || '') + ')', k.err ? '| 失败: ' + k.err : '');
   }
 }
 
-console.log('\n===== 验证 3：并行与互不干扰 =====');
+console.log('\n===== 验证 3：串行与互不干扰（并行已关闭：后台窗口会暂停懒加载，并发搜索会触发限流）=====');
 for (const r of fn1.runs) console.log('-', r.goalId, '开始', r.startedAt, '结束', r.finishedAt, '耗时', Math.round(r.durationMs / 1000) + 's');
 const a = fn1.runs[0];
 const b = fn1.runs[1];
 if (a && b) {
   const overlap = new Date(Math.min(new Date(a.finishedAt), new Date(b.finishedAt))) - new Date(Math.max(new Date(a.startedAt), new Date(b.startedAt)));
-  console.log('两目标时间窗重叠:', Math.round(overlap / 1000) + 's', overlap > 0 ? '→ 同时在跑' : '→ 没有重叠');
+  console.log('两目标时间窗重叠:', Math.round(overlap / 1000) + 's', overlap > 0 ? '→ 同时在跑' : '→ 没有重叠（串行）');
 }
 const ids = fn1.runs.map((r) => new Set((r.candidates || []).map((c) => c.id)));
 if (ids.length === 2) {

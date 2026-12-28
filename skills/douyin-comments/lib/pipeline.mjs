@@ -4,10 +4,17 @@
  * 抽出来的原因：ESM 模块在同一进程内会被缓存，脚本里改完再 import 拿到的是旧代码，
  * 之前的调试验证被这一点坑过。核心逻辑放库里，CLI 只做参数解析和打印。
  *
- * 多目标（2026-12-28）：调用方给 plans（每个目标一组关键词），每个目标跑一条独立的 Fn1：
- *   - 各开一个页签，并行搜索；每个目标的候选池 / 关键词记录 / 产出文件全部独立；
- *   - 批次号相同、按目标后缀区分：find/<批次>.<目标ID>.json、reviews/fn1/<批次>.<目标ID>.queue.json；
- *   - 一个目标失败不影响其它目标（错误写进该目标自己的结果）。
+ * 多目标（2026-12-28）：
+ *   - 每个目标一组关键词，各自产出独立的候选池 / find 文件 / 审核队列；
+ *   - 串行执行（2026-12-28 修正）：之前为了快，多目标并行开多个窗口同时搜。实测后台窗口的
+ *     懒加载会被浏览器暂停，翻不到底（只拿到 62/16/17 条却当成全量），而且短时间并发搜索
+ *     会触发平台限流（关键词直接返回空结果）。现在改成「一次只跑一个目标、一个关键词」，
+ *     并把节奏放慢到接近人的低频操作：
+ *       · 关键词之间强制间隔（betweenMin~betweenMax，默认 25~60 秒），用 pacing 文件跨运行生效；
+ *       · 搜索失败（空结果/被拦截）后先冷却 retryWait（默认 90 秒）再重试一次；
+ *       · 冷却后仍失败就停止剩余关键词，不继续向平台发请求。
+ *   - 每个关键词都记录是否「真的到底」（has_more=0）：只有 complete=true 才算全量，
+ *     因连续无新增而停下的标为 stopReason='idle'（未到底），不能当全量用。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +25,8 @@ import { loadAuditConfig } from './audit.mjs';
 import { loadReviewConfig, pointEnabled, buildQueue } from './review.mjs';
 import { UA } from './douyin.mjs';
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
+const jitter = (min, max) => Math.round(min + Math.random() * Math.max(0, max - min));
 
 export function pickKeywords(cfg, explicit) {
   if (explicit && explicit.length) return explicit;
@@ -43,9 +51,31 @@ function safeKey(s) {
   return String(s == null ? '' : s).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
 }
 
+// ── 搜索节奏：跨运行生效的「上次搜索结束时间」────────────────────────────
+function readPace(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch (e) { return {}; }
+}
+function writePace(file) {
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ lastSearchAt: new Date().toISOString() }), 'utf8');
+  } catch (e) { /* 节奏记录写不进去不阻塞搜索 */ }
+}
+/** 距上次搜索结束不足 minGapMs 就先等着——这是「低频」的硬约束 */
+async function respectPace(file, minGapMs, onLog) {
+  if (!minGapMs || minGapMs <= 0) return;
+  const p = readPace(file);
+  const last = Date.parse(p.lastSearchAt || 0) || 0;
+  const wait = last + minGapMs - Date.now();
+  if (wait > 50) {
+    onLog('  搜索节奏：距上次搜索不足 ' + Math.round(minGapMs / 1000) + ' 秒，等待 ' + Math.ceil(wait / 1000) + ' 秒');
+    await sleep(wait);
+  }
+}
+
 /**
  * 入参 → 计划列表（纯函数，自检直接测它）。
- * 有 plans：每个目标一组关键词（多目标并行）。
+ * 有 plans：每个目标一组关键词。
  * 没有 plans：兼容旧用法，把所有目标合成一次搜索。
  */
 export function normalizePlans(o, cfg) {
@@ -70,9 +100,9 @@ export function normalizePlans(o, cfg) {
   return [{ goalId: goals.length === 1 ? goals[0].id : '', goalText: idea, keywords, criteria: String(oo.criteria || '').trim() }];
 }
 
-/** 单个目标的 Fn1：独立页签、独立候选池、独立产出与审核队列 */
+/** 单个目标的 Fn1：独立候选池、独立产出与审核队列 */
 async function runPlan(ctx) {
-  const { session, plan, batch, stateDir, maxScroll, minCmt, rcfg, fn1On, searchFn, timing, parallel } = ctx;
+  const { session, plan, batch, stateDir, maxScroll, minCmt, rcfg, fn1On, searchFn, timing, paceFile } = ctx;
   const tag = plan.goalId || 'single';
   const startedAt = new Date().toISOString();
   const t0 = Date.now();
@@ -81,23 +111,38 @@ async function runPlan(ctx) {
   const kwLog = [];
   const out = {
     goalId: plan.goalId, goalText: plan.goalText, keywords: plan.keywords, criteria: plan.criteria,
-    startedAt, finishedAt: '', durationMs: 0, total: 0, kept: 0,
+    startedAt, finishedAt: '', durationMs: 0, total: 0, kept: 0, complete: false,
     jsonFile: '', urlFile: '', review: null, err: '', top: [],
   };
   try {
-    // 多目标并行必须各开独立窗口：同窗口的后台页签会被浏览器暂停懒加载，翻不到底
-    const { cdp } = await session.open('about:blank', { newWindow: !!parallel });
+    // 串行：同一个页签，不再开后台窗口（后台窗口的懒加载会被暂停）
+    const { cdp } = await session.open('about:blank');
     // Network.enable 必须早于第一次导航：实测在导航之后才开启，会漏掉页面随后发出的搜索请求
     await cdp.send('Network.enable');
     await cdp.send('Network.setUserAgentOverride', { userAgent: UA, acceptLanguage: 'zh-CN,zh;q=0.9', platform: 'Win32' });
+    let stopRemaining = '';
     for (const kw of plan.keywords) {
-      // 抖音搜索会偶发空结果（限流）或没捕获到请求：同一个关键词最多再试一次，失败不影响其它关键词
-      const maxAttempts = Number(timing.keywordRetries || 2);
+      if (stopRemaining) {
+        kwLog.push({ kw, skipped: true, reason: stopRemaining, doneAt: new Date().toISOString(), attempts: 0, complete: false, stopReason: 'skipped' });
+        log('[' + tag + '] 跳过关键词:', kw, '（' + stopRemaining + '）');
+        continue;
+      }
+      const maxAttempts = Math.max(1, Number(timing.keywordRetries || 2));
       let lastErr = '';
+      let rateLimited = false;
+      let blocked = false;
       let done = false;
+      let tries = 0;
       for (let attempt = 1; attempt <= maxAttempts && !done; attempt += 1) {
+        tries = attempt;
+        if (attempt > 1) {
+          log('[' + tag + '] 冷却', Math.round(timing.retryWait / 1000), '秒后再试:', kw);
+          await sleep(timing.retryWait);
+        }
+        // 低频：距离上一次搜索结束至少隔 betweenMin~betweenMax
+        await respectPace(paceFile, jitter(timing.betweenMin, timing.betweenMax), (m) => log('[' + tag + ']' + m));
         await cdp.send('Page.navigate', { url: HOME }, 30000);
-        await sleep(timing.homeWait);
+        await sleep(jitter(timing.homeWaitMin, timing.homeWaitMax));
         log('[' + tag + '] 搜索:', kw, attempt > 1 ? '(第 ' + attempt + ' 次尝试)' : '');
         const kt = Date.now();
         const kAt = new Date().toISOString();
@@ -112,21 +157,34 @@ async function runPlan(ctx) {
             all.push(v);
             fresh++;
           }
-          kwLog.push({ kw, got: (r.videos || []).length, fresh, ms: Date.now() - kt, at: kAt, doneAt: new Date().toISOString(), pages: r.log, attempts: attempt });
-          log('[' + tag + ']  ', (r.videos || []).length, '条，新增', fresh, '条');
+          kwLog.push({
+            kw, got: (r.videos || []).length, fresh, ms: Date.now() - kt, at: kAt, doneAt: new Date().toISOString(),
+            attempts: attempt, complete: r.complete === true, stopReason: r.stopReason || '', more: r.more, rounds: (r.log || []).length,
+            rateLimited: !!r.rateLimited, pages: r.log,
+          });
+          log('[' + tag + ']  ', (r.videos || []).length, '条，新增', fresh, '条',
+            r.complete === true ? '（已到底 has_more=0）' : '（未到底：' + (r.stopReason || '未知') + '，不是全量）');
           done = true;
         } catch (e) {
-          lastErr = String(e.message).slice(0, 120);
+          lastErr = String(e.message).slice(0, 160);
+          rateLimited = !!e.rateLimited || /搜索结果为空/.test(lastErr);
+          blocked = !rateLimited;
           let t = 'n/a';
           try { t = String(await cdp.eval('document.title', 10000)); } catch (e2) { /* 页面可能已崩 */ }
           log('[' + tag + '] 失败:', lastErr, '| 当前页:', t);
-          if (attempt < maxAttempts) await sleep(timing.retryWait || 8000);
         }
+        writePace(paceFile);
       }
       if (!done) {
-        kwLog.push({ kw, err: lastErr, ms: 0, at: '', doneAt: new Date().toISOString(), attempts: maxAttempts });
+        kwLog.push({
+          kw, err: lastErr, ms: 0, at: '', doneAt: new Date().toISOString(), attempts: tries,
+          complete: false, stopReason: rateLimited ? 'rate-limited' : 'blocked', rateLimited,
+        });
+        stopRemaining = rateLimited
+          ? '触发平台限流，已停止剩余关键词（不再继续请求）'
+          : '搜索被拦截（滑块/登录态），已停止剩余关键词';
+        log('[' + tag + ']  ', stopRemaining);
       }
-      await sleep(timing.betweenMin + Math.floor(Math.random() * Math.max(1, timing.betweenMax - timing.betweenMin)));
     }
   } catch (e) {
     out.err = String((e && e.message) || e).slice(0, 200);
@@ -139,6 +197,8 @@ async function runPlan(ctx) {
   out.total = all.length;
   out.kept = kept.length;
   out.keywordLog = kwLog;
+  // 整个目标算不算「全量」：每个关键词都必须 has_more=0 到底
+  out.complete = kwLog.length > 0 && kwLog.every((k) => k.complete === true);
 
   const stamp = batch + (plan.goalId ? '.' + safeKey(plan.goalId) : '');
   const dir = ensureDir(path.join(stateDir, 'find'));
@@ -151,7 +211,7 @@ async function runPlan(ctx) {
     goals: plan.goalId ? [{ id: plan.goalId, text: plan.goalText }] : [],
     keywords: plan.keywords, criteria: plan.criteria, minCmt, audit: null,
     startedAt, finishedAt, durationMs: out.durationMs,
-    err: out.err, keywordLog: kwLog, total: all.length, kept: kept.length, videos: kept,
+    err: out.err, complete: out.complete, keywordLog: kwLog, total: all.length, kept: kept.length, videos: kept,
   });
   out.urlFile = path.join(dir, stamp + '.urls.txt');
   fs.writeFileSync(out.urlFile, kept.map((v) => v.url).join('\n'), 'utf8');
@@ -188,16 +248,26 @@ export async function runFind(opts, deps = {}) {
   const maxScroll = Number(o.pages || 200);
   const minCmt = Number(o.minCmt || 0);
   const batch = String(o.stamp || localStamp());
-  const timing = { homeWait: 11000, betweenMin: 4000, betweenMax: 7000, keywordRetries: 2, retryWait: 8000, ...(o.timing || {}) };
+  const hw = o.timing && o.timing.homeWait !== undefined ? Number(o.timing.homeWait) : null;
+  const timing = {
+    homeWaitMin: hw !== null ? hw : 8000,
+    homeWaitMax: hw !== null ? hw : 14000,
+    betweenMin: 25000, betweenMax: 60000,
+    keywordRetries: 2, retryWait: 90000,
+    ...(o.timing || {}),
+  };
+  const paceFile = path.join(stateDir, 'search-pacing.json');
   const rcfg = loadReviewConfig();
   const fn1On = pointEnabled(rcfg, 'fn1');
-  const parallel = plans.length > 1;
-  log('目标', plans.length, '个' + (parallel ? '（并行：每个目标一个页签）' : '') + '；关键词', plans.map((p) => (p.goalId || 'single') + ':' + p.keywords.join('/')).join(' | '));
+  const parallel = false;
+  log('目标', plans.length, '个（串行：一次只跑一个目标、一个关键词，低频拟人节奏）；关键词', plans.map((p) => (p.goalId || 'single') + ':' + p.keywords.join('/')).join(' | '));
 
   const { session } = await openFn({ headless: o.headful !== true }, stateDir);
   let outs = [];
   try {
-    outs = await Promise.all(plans.map((plan) => runPlan({ session, plan, batch, stateDir, maxScroll, minCmt, rcfg, fn1On, searchFn, timing, parallel })));
+    for (const plan of plans) {
+      outs.push(await runPlan({ session, plan, batch, stateDir, maxScroll, minCmt, rcfg, fn1On, searchFn, timing, paceFile }));
+    }
   } finally {
     await session.close();
   }
@@ -205,7 +275,8 @@ export async function runFind(opts, deps = {}) {
   const plansOut = outs.map((p) => ({
     goalId: p.goalId, goalText: p.goalText, keywords: p.keywords, criteria: p.criteria,
     startedAt: p.startedAt, finishedAt: p.finishedAt, durationMs: p.durationMs,
-    total: p.total, kept: p.kept, jsonFile: p.jsonFile, urlFile: p.urlFile, review: p.review, err: p.err,
+    total: p.total, kept: p.kept, complete: p.complete,
+    jsonFile: p.jsonFile, urlFile: p.urlFile, review: p.review, err: p.err,
     keywordLog: p.keywordLog, top: p.top,
   }));
   const single = plansOut.length === 1 ? plansOut[0] : null;

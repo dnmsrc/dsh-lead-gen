@@ -50,6 +50,7 @@ Excel 表（人工审核 / 直接筛 S+A 跟进）
 git clone https://github.com/dnmsrc/dsh-lead-gen.git
 cd dsh-lead-gen
 node scripts/selfcheck.mjs                                   # 结构自检
+npm run build:client                                          # 改了 src/client.js 后重新打包前端（Ant Design 6）
 dsh plugin --profile sb-lead-gen add file:$PWD              # 装进沙箱 profile
 ```
 
@@ -65,7 +66,7 @@ dsh plugin --profile sb-lead-gen add file:$PWD              # 装进沙箱 profi
 |---|---|---|
 | UI 1 | 设置菜单：多平台账号、分类细则、话术管理 | 未开始 |
 | UI 2 | 私信 / 评论回复查看 | 🟡 账号卡片显示「私信 / 回复」条数 + 快捷打开浏览器；评论回复查看未做 |
-| Fn 1 | 按想法筛选目标视频 | 未开始 |
+| **Fn 1** | **按想法筛选目标视频**（串行低频、拟人滚动；每个关键词记录是否 has_more=0 到底） | **✅ 已实现** |
 | **Fn 2** | **视频 → 按分类细则筛选评论 → 整理成表** | **✅ 已实现** |
 | Fn 3 | 按规则挑评论 + 话术自动回复 | 未开始 |
 | Fn 4 | 定时汇报 / 实时同步 | 未开始 |

@@ -84,9 +84,14 @@ if (!fs.existsSync(flowSvg)) {
   candSub && !/待你审核/.test(candSub) ? ok('候选清单静态文案不再写死待审核') : bad('候选清单仍写死「待你审核」：' + candSub);
   svg.includes('data-edge-from="you" data-edge-to="reviewVideo"') && !svg.includes('data-edge-from="reviewVideo" data-edge-to="you"')
     ? ok('箭头方向：运营人 → 视频筛选') : bad('运营人与视频筛选的箭头方向不对');
-  const clientSrc = fs.readFileSync(path.join(ROOT, 'lib/client.js'), 'utf8');
+  // 前端已引入 Ant Design 并用 esbuild 打包：lib/client.js 是压缩后的构建产物，源码在 src/client.js。
+  // 结构检查看源码；同时确认构建产物存在且是 DSH 插件 bundle（window.__ModuleLoader__.load）。
+  const clientBundle = fs.readFileSync(path.join(ROOT, 'lib/client.js'), 'utf8');
+  clientBundle.includes('window.__ModuleLoader__.load') && clientBundle.includes('dsh-lead-gen')
+    ? ok('lib/client.js 是已构建的客户端 bundle') : bad('lib/client.js 不是有效的客户端 bundle（先跑 npm run build:client）');
+  const clientSrc = fs.readFileSync(path.join(ROOT, 'src/client.js'), 'utf8');
   clientSrc.includes('/* @flow-dom:start */') && clientSrc.includes('data-bypass-for=')
-    ? ok('前端含闸门显隐/重连逻辑（flow-dom 块）') : bad('lib/client.js 缺闸门显隐逻辑');
+    ? ok('前端含闸门显隐/重连逻辑（flow-dom 块）') : bad('src/client.js 缺闸门显隐逻辑');
   clientSrc.includes('[data-composer-seat]') && clientSrc.includes('.lg-body.is-flow{overflow:hidden}')
     ? ok('获客页隐藏输入框、全流程页不滚动') : bad('获客页缺隐藏输入框 / 不滚动样式');
 
@@ -97,7 +102,7 @@ if (!fs.existsSync(flowSvg)) {
   const goalSub = goalSvg && (goalSvg[0].match(/data-node-sublabel="([^"]*)"/) || [])[1];
   goalSub && /点击/.test(goalSub) ? ok('目标录入节点副标题提示可点击：' + goalSub) : bad('目标录入节点副标题没提示可点击：' + goalSub);
   clientSrc.includes('function GoalsPage') && clientSrc.includes('id: "goals"') && clientSrc.includes('/api/leadgen/goals')
-    ? ok('前端有「本次目标」页，调用 /api/leadgen/goals') : bad('lib/client.js 缺本次目标页或接口');
+    ? ok('前端有「本次目标」页，调用 /api/leadgen/goals') : bad('src/client.js 缺本次目标页或接口');
   clientSrc.includes('props.onNav("goals")') && clientSrc.includes('data-node-id=\\"goal\\"')
     ? ok('点击目标录入节点跳转到本次目标页') : bad('全流程页缺点击目标录入跳转');
   const apiSrc = fs.readFileSync(path.join(ROOT, 'lib/api.js'), 'utf8');
