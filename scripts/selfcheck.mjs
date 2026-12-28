@@ -29,13 +29,83 @@ fs.existsSync(path.join(ROOT, 'skills/douyin-comments/profiles/example.json')) ?
 
 // 插件注册的工具必须齐全：只有 status/classify 说明抓取能力没接上
 const toolsSrc = fs.readFileSync(path.join(ROOT, 'lib/tools.js'), 'utf8');
-for (const n of ['lead_gen_status', 'lead_gen_classify', 'lead_gen_fetch', 'lead_gen_batch']) {
+for (const n of ['lead_gen_status', 'lead_gen_classify', 'lead_gen_fetch', 'lead_gen_batch', 'lead_gen_goals', 'lead_gen_find']) {
   toolsSrc.includes("'" + n + "'") ? ok('注册工具 ' + n) : bad('lib/tools.js 缺少工具 ' + n);
 }
 fs.existsSync(path.join(ROOT, 'scripts/selftest-tools.mjs')) ? ok('scripts/selftest-tools.mjs') : bad('缺少 scripts/selftest-tools.mjs');
 fs.existsSync(path.join(ROOT, 'scripts/selftest-skill.mjs')) ? ok('scripts/selftest-skill.mjs') : bad('缺少 scripts/selftest-skill.mjs');
+fs.existsSync(path.join(ROOT, 'scripts/selftest-flow.mjs')) ? ok('scripts/selftest-flow.mjs') : bad('缺少 scripts/selftest-flow.mjs');
+fs.existsSync(path.join(ROOT, 'scripts/selftest-goals.mjs')) ? ok('scripts/selftest-goals.mjs') : bad('缺少 scripts/selftest-goals.mjs');
 const idxSrc = fs.readFileSync(path.join(ROOT, 'lib/index.js'), 'utf8');
 idxSrc.includes('ensureSkillInstalled') ? ok('apply 会同步技能') : bad('lib/index.js 未调用 ensureSkillInstalled');
+
+// 全流程页用的流程图资产：由 scripts/build-flow.mjs 从 docs/diagrams/用户流程节点图.html 生成。
+// 少了它全流程页会直接报错，所以必须进自检。
+fs.existsSync(path.join(ROOT, 'scripts/build-flow.mjs')) ? ok('scripts/build-flow.mjs') : bad('缺少 scripts/build-flow.mjs');
+const flowSvg = path.join(ROOT, 'lib/flow-diagram.svg');
+if (!fs.existsSync(flowSvg)) {
+  bad('缺少 lib/flow-diagram.svg（先跑 npm run build:flow）');
+} else {
+  const svg = fs.readFileSync(flowSvg, 'utf8');
+  const nodes = (svg.match(/data-node-id="/g) || []).length;
+  svg.includes('data-flow-source=') && nodes >= 10 ? ok('lib/flow-diagram.svg 节点 ' + nodes + ' 个') : bad('lib/flow-diagram.svg 不像从用户流程节点图抽出（节点 ' + nodes + '）');
+  svg.includes('data-theme="light"') && svg.includes('data-theme="dark"') ? ok('流程图含深浅两套主题变量') : bad('流程图缺 data-theme 主题变量');
+  // 状态层：节点必须已统一成 c-node，且六种状态色 + 两段动画都在，否则颜色会被 archify 类别配色盖掉
+  const cNodes = (svg.match(/class="c-node"/g) || []).length;
+  const kindLeft = (svg.match(/class="c-(frontend|backend|database|cloud|security|messagebus|external)"/g) || []).length;
+  cNodes >= nodes && kindLeft === 0 ? ok('节点已统一 c-node（' + cNodes + ' 个）') : bad('节点类别类名未统一：c-node ' + cNodes + ' / 残留 ' + kindLeft);
+  const states = ['entity', 'idle', 'done', 'pending', 'running', 'error'];
+  const missing = states.filter((s) => !svg.includes('--st-' + s + '-fill'));
+  missing.length ? bad('状态层缺颜色变量：' + missing.join(',')) : ok('状态层六种颜色变量齐全');
+  svg.includes('@keyframes lgdBlink') && svg.includes('@keyframes lgdDash') ? ok('状态层含闪烁与流动动画') : bad('状态层缺动画 keyframes');
+
+  // 模块归属：角色只能在「实体」，找视频/抓评论/回复并同步属于「动作」。
+  // 这几个节点曾误放在实体泳道，用数据约束固定下来，防止再犯。
+  const spec = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/diagrams/user-flow.json'), 'utf8'));
+  const lanes = (spec.lanes || []).map((l) => l.id);
+  const want = ['entity', 'input', 'action', 'output', 'approval'];
+  want.every((l) => lanes.includes(l)) ? ok('五条泳道齐全：' + lanes.join(' / ')) : bad('泳道不齐：' + lanes.join(',') + '（应为 ' + want.join('/') + '）');
+  const laneOf = {};
+  (spec.nodes || []).forEach((n) => { laneOf[n.id] = n.lane; });
+  const misplaced = [];
+  ['you', 'agent'].forEach((id) => { if (laneOf[id] !== 'entity') misplaced.push(id + ' 应在实体'); });
+  ['find', 'fetch', 'reply'].forEach((id) => { if (laneOf[id] !== 'action') misplaced.push(id + ' 应在动作'); });
+  misplaced.length ? bad('节点泳道归属错：' + misplaced.join('，')) : ok('角色在实体、找视频/抓评论/回复在动作');
+
+  // 审核闸门：三个审批节点各要有「绕行线」（关掉开关时重新接上下游），默认隐藏；
+  // 候选清单的静态文案不能再写死「待你审核」（已通过时仍显示待审核是用户的原始反馈）。
+  const gateNodes = ['reviewVideo', 'reviewComment', 'reviewTalk'];
+  const noBypass = gateNodes.filter((g) => !svg.includes('data-bypass-for="' + g + '"'));
+  noBypass.length ? bad('流程图缺绕行线：' + noBypass.join(',')) : ok('三个审批节点各有一条绕行线（默认隐藏，开关关闭时显示）');
+  const bypassHidden = (svg.match(/data-bypass-for="[^"]+"[^>]*style="display:none"/g) || []).length;
+  bypassHidden === 3 ? ok('绕行线默认隐藏') : bad('绕行线应默认隐藏 3 条，实际 ' + bypassHidden);
+  const candSvg = svg.match(/<g id="node-candidates"[\s\S]*?<\/g>/);
+  const candSub = candSvg && (candSvg[0].match(/data-node-sublabel="([^"]*)"/) || [])[1];
+  candSub && !/待你审核/.test(candSub) ? ok('候选清单静态文案不再写死待审核') : bad('候选清单仍写死「待你审核」：' + candSub);
+  svg.includes('data-edge-from="you" data-edge-to="reviewVideo"') && !svg.includes('data-edge-from="reviewVideo" data-edge-to="you"')
+    ? ok('箭头方向：运营人 → 视频筛选') : bad('运营人与视频筛选的箭头方向不对');
+  const clientSrc = fs.readFileSync(path.join(ROOT, 'lib/client.js'), 'utf8');
+  clientSrc.includes('/* @flow-dom:start */') && clientSrc.includes('data-bypass-for=')
+    ? ok('前端含闸门显隐/重连逻辑（flow-dom 块）') : bad('lib/client.js 缺闸门显隐逻辑');
+  clientSrc.includes('[data-composer-seat]') && clientSrc.includes('.lg-body.is-flow{overflow:hidden}')
+    ? ok('获客页隐藏输入框、全流程页不滚动') : bad('获客页缺隐藏输入框 / 不滚动样式');
+
+  // 本次目标：独立页面 + 全流程「目标录入」节点可点击跳转
+  const goalSvg = svg.match(/<g id="node-goal"[\s\S]*?<\/g>/);
+  const goalLabel = goalSvg && (goalSvg[0].match(/data-node-label="([^"]*)"/) || [])[1];
+  goalLabel === '目标录入' ? ok('全流程图节点：目标录入（可点击）') : bad('全流程图缺「目标录入」节点：' + goalLabel);
+  const goalSub = goalSvg && (goalSvg[0].match(/data-node-sublabel="([^"]*)"/) || [])[1];
+  goalSub && /点击/.test(goalSub) ? ok('目标录入节点副标题提示可点击：' + goalSub) : bad('目标录入节点副标题没提示可点击：' + goalSub);
+  clientSrc.includes('function GoalsPage') && clientSrc.includes('id: "goals"') && clientSrc.includes('/api/leadgen/goals')
+    ? ok('前端有「本次目标」页，调用 /api/leadgen/goals') : bad('lib/client.js 缺本次目标页或接口');
+  clientSrc.includes('props.onNav("goals")') && clientSrc.includes('data-node-id=\\"goal\\"')
+    ? ok('点击目标录入节点跳转到本次目标页') : bad('全流程页缺点击目标录入跳转');
+  const apiSrc = fs.readFileSync(path.join(ROOT, 'lib/api.js'), 'utf8');
+  apiSrc.includes("PREFIX + '/goals'") ? ok('API：/api/leadgen/goals') : bad('lib/api.js 缺 /goals 路由');
+  const storeSrc = fs.readFileSync(path.join(ROOT, 'lib/store.js'), 'utf8');
+  storeSrc.includes('export function readGoals') && storeSrc.includes('export function addGoal') && storeSrc.includes('export function updateGoal') && storeSrc.includes('export function removeGoal')
+    ? ok('store：目标增 / 改 / 删 / 查（goals.json，可多个）') : bad('lib/store.js 目标存储不完整');
+}
 
 console.log(fails.length ? '\n[selfcheck] 失败 ' + fails.length + ' 项' : '\n[selfcheck] 全部通过');
 process.exitCode = fails.length ? 1 : 0;

@@ -46,8 +46,11 @@ export function reviewsDir(stateDir, point) {
   return ensureDir(path.join(stateDir, 'reviews', point));
 }
 
-/** 生成待审清单。items 至少含 i / id / desc / why-able 的字段 */
-export function buildQueue(stateDir, point, stamp, items, cfg) {
+/**
+ * 生成待审清单。items 至少含 i / id / desc / why-able 的字段。
+ * extra：多目标时带上 goalId / goalText / keywords，让每份队列知道自己属于哪个目标。
+ */
+export function buildQueue(stateDir, point, stamp, items, cfg, extra) {
   const c = (cfg && cfg[point]) || {};
   const queue = {
     point,
@@ -56,6 +59,7 @@ export function buildQueue(stateDir, point, stamp, items, cfg) {
     createdAt: new Date().toISOString(),
     criteria: c.criteria || '',
     examples: c.examples || [],
+    ...(extra && typeof extra === 'object' ? extra : {}),
     total: items.length,
     items,
   };

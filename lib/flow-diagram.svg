@@ -1,0 +1,581 @@
+<!-- 生成物：由 scripts/build-flow.mjs 从 docs/diagrams/用户流程节点图.html 抽出，勿手改 -->
+<svg viewBox="0 0 1132 668" xmlns="http://www.w3.org/2000/svg" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-node-ui="" data-flow-source="docs/diagrams/用户流程节点图.html" data-theme="light" preserveAspectRatio="xMidYMid meet" data-vb-full="0 0 1132 668" data-vb-no-gates="0 0 1132 580">
+<style>
+/* 作用域：.lgd-flow 内的规则只影响本图 */
+/* 主题变量（浅色 / 深色），根节点 data-theme 切换 */
+.lgd-flow svg[data-theme="light"]{--bg:#f4f5f7; --grid:#e9edf2; --canvas-dot:#e2e7ec; --text:#111827; --text-muted:#5b6474; --text-dim:#9aa3b2; --text-faint:#6b7280; --panel:#ffffff; --panel-border:#e5e7eb; --lane-fill:rgba(248, 250, 252, 0.65); --lane-stroke:#cbd5e1; --arrow:#64748b; --arrow-emphasis:#059669; --edge-label:#5b6474; --mask:#ffffff; --frontend-fill:rgba(34, 211, 238, 0.15); --frontend-stroke:#0891b2; --backend-fill:rgba(52, 211, 153, 0.18); --backend-stroke:#059669; --database-fill:rgba(167, 139, 250, 0.2); --database-stroke:#7c3aed; --cloud-fill:rgba(251, 191, 36, 0.18); --cloud-stroke:#d97706; --security-fill:rgba(251, 113, 133, 0.15); --security-stroke:#e11d48; --messagebus-fill:rgba(251, 146, 60, 0.15); --messagebus-stroke:#ea580c; --external-fill:rgba(148, 163, 184, 0.18); --external-stroke:#64748b; --toolbar-bg:rgba(255, 255, 255, 0.92); --toolbar-border:#cbd5e1; --toolbar-text:#334155; --toolbar-hover:#ffffff; --toolbar-menu-bg:#ffffff; --reader-accent:#077f9c;}
+.lgd-flow svg[data-theme="dark"]{--bg:#020617; --grid:#1e293b; --canvas-dot:rgba(148, 163, 184, 0.16); --text:#ffffff; --text-muted:#94a3b8; --text-dim:#475569; --text-faint:#7d8da1; --panel:rgba(15, 23, 42, 0.5); --panel-border:#1e293b; --lane-fill:rgba(15, 23, 42, 0.22); --lane-stroke:#334155; --arrow:#94a3b8; --arrow-emphasis:#34d399; --edge-label:#94a3b8; --mask:#0f172a; --frontend-fill:rgba(8, 51, 68, 0.4); --frontend-stroke:#22d3ee; --backend-fill:rgba(6, 78, 59, 0.4); --backend-stroke:#34d399; --database-fill:rgba(76, 29, 149, 0.4); --database-stroke:#a78bfa; --cloud-fill:rgba(120, 53, 15, 0.3); --cloud-stroke:#fbbf24; --security-fill:rgba(136, 19, 55, 0.4); --security-stroke:#fb7185; --messagebus-fill:rgba(251, 146, 60, 0.3); --messagebus-stroke:#fb923c; --external-fill:rgba(30, 41, 59, 0.5); --external-stroke:#94a3b8; --toolbar-bg:rgba(15, 23, 42, 0.8); --toolbar-border:#334155; --toolbar-text:#e2e8f0; --toolbar-hover:rgba(15, 23, 42, 0.95); --toolbar-menu-bg:#0f172a; --reader-accent:#077f9c;}
+.lgd-flow svg { display: block; }
+/* 状态层：浅色 */
+.lgd-flow svg {
+  --st-entity-fill:#dbeafe; --st-entity-stroke:#2563eb;
+  --st-idle-fill:#f1f5f9; --st-idle-stroke:#94a3b8;
+  --st-done-fill:#dcfce7; --st-done-stroke:#16a34a;
+  --st-pending-fill:#fef3c7; --st-pending-stroke:#d97706;
+  --st-running-fill:#ffedd5; --st-running-stroke:#ea580c;
+  --st-error-fill:#fee2e2; --st-error-stroke:#dc2626;
+}
+/* 状态层：深色 */
+.lgd-flow svg[data-theme="dark"] {
+  --st-entity-fill:rgba(37,99,235,.26); --st-entity-stroke:#60a5fa;
+  --st-idle-fill:rgba(148,163,184,.12); --st-idle-stroke:#64748b;
+  --st-done-fill:rgba(22,163,74,.24); --st-done-stroke:#4ade80;
+  --st-pending-fill:rgba(217,119,6,.26); --st-pending-stroke:#fbbf24;
+  --st-running-fill:rgba(234,88,12,.30); --st-running-stroke:#fb923c;
+  --st-error-fill:rgba(220,38,38,.28); --st-error-stroke:#f87171;
+}
+/* 状态 → 颜色 */
+.lgd-flow svg [data-node-id] { --node-fill:var(--st-idle-fill); --node-stroke:var(--st-idle-stroke); }
+.lgd-flow svg [data-node-id][data-state="entity"] { --node-fill:var(--st-entity-fill); --node-stroke:var(--st-entity-stroke); }
+.lgd-flow svg [data-node-id][data-state="done"] { --node-fill:var(--st-done-fill); --node-stroke:var(--st-done-stroke); }
+.lgd-flow svg [data-node-id][data-state="pending"] { --node-fill:var(--st-pending-fill); --node-stroke:var(--st-pending-stroke); }
+.lgd-flow svg [data-node-id][data-state="running"] { --node-fill:var(--st-running-fill); --node-stroke:var(--st-running-stroke); }
+.lgd-flow svg [data-node-id][data-state="error"] { --node-fill:var(--st-error-fill); --node-stroke:var(--st-error-stroke); }
+.lgd-flow svg [data-node-id] > rect:not(.c-mask) { fill:var(--node-fill); stroke:var(--node-stroke); }
+.lgd-flow svg [data-node-id] .semantic-sigil { color:var(--node-stroke); }
+/* 卡片闪烁：进行中最急，待审批慢一档 */
+.lgd-flow svg [data-node-id][data-state="running"] > rect:not(.c-mask) { animation:lgdBlink 1.3s ease-in-out infinite; }
+.lgd-flow svg [data-node-id][data-state="pending"] > rect:not(.c-mask) { animation:lgdBlink 2.1s ease-in-out infinite; }
+.lgd-flow svg [data-node-id][data-state="error"] > rect:not(.c-mask) { animation:lgdBlink 1.8s ease-in-out infinite; }
+@keyframes lgdBlink { 0%,100% { opacity:1 } 50% { opacity:.42 } }
+/* 箭头流动：虚线沿方向跑，按状态换色 */
+.lgd-flow svg path[data-edge-from] { stroke-dasharray:7 6; animation:lgdDash 2.2s linear infinite; }
+.lgd-flow svg path[data-edge-from][data-flow="done"] { stroke:var(--st-done-stroke); animation-duration:1.4s; }
+.lgd-flow svg path[data-edge-from][data-flow="running"] { stroke:var(--st-running-stroke); animation-duration:.9s; }
+.lgd-flow svg path[data-edge-from][data-flow="pending"] { stroke:var(--st-pending-stroke); animation-duration:1.8s; }
+.lgd-flow svg path[data-edge-from][data-flow="error"] { stroke:var(--st-error-stroke); }
+@keyframes lgdDash { to { stroke-dashoffset:-26 } }
+@media (prefers-reduced-motion:reduce) {
+  .lgd-flow svg path[data-edge-from], .lgd-flow svg [data-node-id] > rect:not(.c-mask) { animation:none }
+}
+.lgd-flow svg { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace; }
+.lgd-flow svg a.archify-drilldown-link { text-decoration: none; color: inherit; }
+.lgd-flow svg .archify-drilldown-mark-disc { fill: color-mix(in srgb, var(--backend-stroke) 88%, var(--panel)); stroke: color-mix(in srgb, var(--backend-stroke) 55%, var(--toolbar-border)); stroke-width: 1; }
+.lgd-flow svg .archify-drilldown-mark-arrow { stroke: var(--panel); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lgd-flow .c-grid { stroke: var(--grid); fill: none; }
+.lgd-flow .c-mask { fill: var(--mask); stroke: none; }
+.lgd-flow .c-lane-rule { stroke: var(--lane-stroke); fill: none; opacity: 0.7; }
+.lgd-flow .c-lane-wash { fill: var(--lane-fill); stroke: none; }
+.lgd-flow .c-frontend { fill: var(--frontend-fill); stroke: var(--frontend-stroke); }
+.lgd-flow .c-backend { fill: var(--backend-fill); stroke: var(--backend-stroke); }
+.lgd-flow .c-database { fill: var(--database-fill); stroke: var(--database-stroke); }
+.lgd-flow .c-cloud { fill: var(--cloud-fill); stroke: var(--cloud-stroke); }
+.lgd-flow .c-security { fill: var(--security-fill); stroke: var(--security-stroke); }
+.lgd-flow .c-messagebus { fill: var(--messagebus-fill); stroke: var(--messagebus-stroke); }
+.lgd-flow .c-external { fill: var(--external-fill); stroke: var(--external-stroke); }
+.lgd-flow .t-primary { fill: var(--text); }
+.lgd-flow .t-muted { fill: var(--text-muted); }
+.lgd-flow .t-dim { fill: var(--text-dim); }
+.lgd-flow .t-frontend { fill: var(--frontend-stroke); }
+.lgd-flow .t-backend { fill: var(--backend-stroke); }
+.lgd-flow .t-database { fill: var(--database-stroke); }
+.lgd-flow .t-cloud { fill: var(--cloud-stroke); }
+.lgd-flow .t-security { fill: var(--security-stroke); }
+.lgd-flow .t-messagebus { fill: var(--messagebus-stroke); }
+.lgd-flow .t-external { fill: var(--external-stroke); }
+.lgd-flow .t-edge-default { fill: var(--edge-label); }
+.lgd-flow .t-edge-emphasis { fill: var(--arrow-emphasis); }
+.lgd-flow .t-edge-security { fill: var(--security-stroke); }
+.lgd-flow .t-edge-dashed { fill: var(--database-stroke); }
+.lgd-flow svg[data-preset="classic"] .c-grid { stroke: transparent; }
+.lgd-flow svg[data-preset="classic"][data-theme="light"] [data-node-id] > rect:not(.c-mask) { --ambient-node-base-filter: drop-shadow(0 1px 1px rgba(17, 24, 39, 0.05)) drop-shadow(0 6px 12px rgba(17, 24, 39, 0.06)); filter: var(--ambient-node-base-filter); }
+.lgd-flow svg[data-preset="classic"][data-theme="dark"] [data-node-id] > rect:not(.c-mask) { --ambient-node-base-filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.35)); filter: var(--ambient-node-base-filter); }
+.lgd-flow svg[data-preset="classic"] [data-edge-from] { stroke-linecap: round; stroke-linejoin: round; }
+.lgd-flow svg[data-preset="classic"] .c-lane-wash { fill: color-mix(in srgb, var(--text) 2.6%, transparent); }
+.lgd-flow svg[data-preset="classic"] .c-lane-rule { stroke: var(--panel-border); opacity: 1; }
+.lgd-flow svg[data-preset="classic"][data-theme="dark"] .c-lane-rule { stroke: rgba(148, 163, 184, 0.16); }
+.lgd-flow svg .semantic-sigil { fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; opacity: 0.76; }
+.lgd-flow svg .semantic-sigil > * { vector-effect: non-scaling-stroke; }
+.lgd-flow svg .semantic-sigil .sigil-fill { fill: currentColor; stroke: none; }
+.lgd-flow svg .s-frontend { color: var(--frontend-stroke); }
+.lgd-flow svg .s-backend { color: var(--backend-stroke); }
+.lgd-flow svg .s-database { color: var(--database-stroke); }
+.lgd-flow svg .s-cloud { color: var(--cloud-stroke); }
+.lgd-flow svg .s-security { color: var(--security-stroke); }
+.lgd-flow svg .s-messagebus { color: var(--messagebus-stroke); }
+.lgd-flow svg .s-external { color: var(--external-stroke); }
+.lgd-flow svg .brand-mark-badge { fill: #fff; stroke: none; }
+.lgd-flow svg .brand-mark-frame { fill: none; stroke: #cbd5e1; stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+.lgd-flow svg .brand-mark-fallback { fill: none; stroke: #475569; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+.lgd-flow svg[data-preset="blueprint"] .brand-mark-badge, .lgd-flow svg[data-preset="blueprint"] .brand-mark-frame { rx: 1px; }
+.lgd-flow svg [data-detail-anchor] { transform-box: fill-box; transform-origin: center; }
+.lgd-flow svg[data-focus-active] [data-focus-match][data-detail], .lgd-flow svg[data-focus-active] [data-focus-match] [data-detail], .lgd-flow svg[data-reach-active] [data-reach-match][data-detail], .lgd-flow svg[data-reach-active] [data-reach-match] [data-detail], .lgd-flow svg[data-lens-active] [data-lens-match][data-detail], .lgd-flow svg[data-lens-active] [data-lens-match] [data-detail], .lgd-flow svg[data-legend-preview-active] [data-legend-preview-match][data-detail], .lgd-flow svg[data-legend-preview-active] [data-legend-preview-match] [data-detail], .lgd-flow svg[data-intent-trace-active] [data-intent-trace-match][data-detail], .lgd-flow svg[data-intent-trace-active] [data-intent-trace-match] [data-detail], .lgd-flow svg[data-route-active] [data-route-match][data-detail], .lgd-flow svg[data-route-active] [data-route-match] [data-detail], .lgd-flow svg[data-relationship-preview-active] [data-relationship-preview][data-detail], .lgd-flow svg[data-relationship-preview-active] [data-relationship-preview] [data-detail] { opacity: 1; }
+.lgd-flow svg[data-focus-active] [data-focus-match] [data-detail-anchor], .lgd-flow svg[data-reach-active] [data-reach-match] [data-detail-anchor], .lgd-flow svg[data-lens-active] [data-lens-match] [data-detail-anchor], .lgd-flow svg[data-legend-preview-active] [data-legend-preview-match] [data-detail-anchor], .lgd-flow svg[data-intent-trace-active] [data-intent-trace-match] [data-detail-anchor], .lgd-flow svg[data-route-active] [data-route-match] [data-detail-anchor] { transform: none; }
+.lgd-flow .a-default { stroke: var(--arrow); fill: none; }
+.lgd-flow .a-emphasis { stroke: var(--arrow-emphasis); fill: none; }
+.lgd-flow .a-security { stroke: var(--security-stroke); fill: none; stroke-dasharray: 5,5; }
+.lgd-flow .a-dashed { stroke: var(--database-stroke); fill: none; stroke-dasharray: 4,4; }
+.lgd-flow .m-default { fill: var(--arrow); }
+.lgd-flow .m-emphasis { fill: var(--arrow-emphasis); }
+.lgd-flow .m-security { fill: var(--security-stroke); }
+.lgd-flow .m-dashed { fill: var(--database-stroke); }
+.lgd-flow .c-change-swatch-added { fill: var(--backend-fill); stroke: var(--backend-stroke); }
+.lgd-flow .c-change-swatch-modified { fill: var(--cloud-fill); stroke: var(--cloud-stroke); }
+.lgd-flow .c-change-swatch-removed { fill: var(--security-fill); stroke: var(--security-stroke); }
+.lgd-flow .c-change-badge-added { fill: color-mix(in srgb, var(--backend-stroke) 18%, var(--mask)); stroke: var(--backend-stroke); }
+.lgd-flow .c-change-badge-modified { fill: color-mix(in srgb, var(--cloud-stroke) 18%, var(--mask)); stroke: var(--cloud-stroke); }
+.lgd-flow .c-change-badge-removed { fill: color-mix(in srgb, var(--security-stroke) 18%, var(--mask)); stroke: var(--security-stroke); }
+.lgd-flow .c-change-swatch-removed { stroke-dasharray: 3,2; }
+.lgd-flow .c-change-swatch-unchanged { fill: var(--mask); stroke: var(--text-dim); }
+.lgd-flow .t-change-added, .lgd-flow .t-change-badge-added { fill: var(--backend-stroke); }
+.lgd-flow .t-change-modified, .lgd-flow .t-change-badge-modified { fill: var(--cloud-stroke); }
+.lgd-flow .t-change-removed, .lgd-flow .t-change-badge-removed { fill: var(--security-stroke); }
+.lgd-flow .m-change-added { fill: var(--backend-stroke); }
+.lgd-flow .m-change-modified { fill: var(--cloud-stroke); }
+.lgd-flow .m-change-removed { fill: var(--security-stroke); }
+.lgd-flow svg [data-change="added"] > :is(rect, .lgd-flow circle, .lgd-flow ellipse, .lgd-flow polygon, .lgd-flow path)[class^="c-"]:not(.c-mask) { stroke: var(--backend-stroke); stroke-width: 2.4; }
+.lgd-flow svg [data-change="modified"] > :is(rect, .lgd-flow circle, .lgd-flow ellipse, .lgd-flow polygon, .lgd-flow path)[class^="c-"]:not(.c-mask) { stroke: var(--cloud-stroke); stroke-width: 2.4; }
+.lgd-flow svg [data-change="removed"] > :is(rect, .lgd-flow circle, .lgd-flow ellipse, .lgd-flow polygon, .lgd-flow path)[class^="c-"]:not(.c-mask) { stroke: var(--security-stroke); stroke-width: 1.6; stroke-dasharray: 5,4; }
+.lgd-flow svg rect[data-change="added"][data-graph-role], .lgd-flow svg [data-change="added"] > rect.c-lane-wash, .lgd-flow svg [data-change="added"] > rect.c-lane-rule { stroke: var(--backend-stroke); stroke-width: 2; stroke-dasharray: none; }
+.lgd-flow svg rect[data-change="modified"][data-graph-role], .lgd-flow svg [data-change="modified"] > rect.c-lane-wash, .lgd-flow svg [data-change="modified"] > rect.c-lane-rule { stroke: var(--cloud-stroke); stroke-width: 2; stroke-dasharray: none; }
+.lgd-flow svg rect[data-change="removed"][data-graph-role], .lgd-flow svg [data-change="removed"] > rect.c-lane-wash, .lgd-flow svg [data-change="removed"] > rect.c-lane-rule { stroke: var(--security-stroke); stroke-width: 1.4; stroke-dasharray: 5,4; }
+.lgd-flow svg path[data-change="added"][data-edge-from], .lgd-flow svg [data-change="added"][data-edge-from] > path { stroke: var(--backend-stroke); stroke-width: 2.4; }
+.lgd-flow svg path[data-change="modified"][data-edge-from], .lgd-flow svg [data-change="modified"][data-edge-from] > path { stroke: var(--cloud-stroke); stroke-width: 2.4; }
+.lgd-flow svg path[data-change="removed"][data-edge-from], .lgd-flow svg [data-change="removed"][data-edge-from] > path { stroke: var(--security-stroke); stroke-width: 1.6; stroke-dasharray: 5,4; }
+.lgd-flow svg [data-change="removed"], .lgd-flow svg text[data-change="removed"] { opacity: 0.62; }
+.lgd-flow svg [data-change="removed"] > text[data-node-label], .lgd-flow svg [data-change="removed"][data-graph-role] > text, .lgd-flow svg [data-change="removed"][data-edge-from] text, .lgd-flow svg text[data-change="removed"], .lgd-flow svg [data-er-row][data-change="removed"] > text, .lgd-flow svg [data-class-row][data-change="removed"] > text { text-decoration: line-through; }
+.lgd-flow svg [data-emphasis] > :is(rect, .lgd-flow circle, .lgd-flow ellipse, .lgd-flow polygon, .lgd-flow path)[class^="c-"]:not(.c-mask), .lgd-flow svg path[data-emphasis][data-edge-from], .lgd-flow svg [data-emphasis][data-edge-from] > path { stroke-width: 3.2; }
+.lgd-flow svg [data-emphasis] > text[data-node-label] { font-weight: 800; }
+.lgd-flow svg [data-change-context="subdued"] { opacity: 0.48; }
+.lgd-flow svg [data-change-context="subdued"] > :is(rect, .lgd-flow circle, .lgd-flow ellipse, .lgd-flow polygon, .lgd-flow path)[class^="c-"]:not(.c-mask) { stroke-dasharray: none; }
+.lgd-flow svg [data-legend-hit] { fill: transparent; stroke: transparent; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.lgd-flow svg [data-legend-count-badge] rect { fill: var(--mask); stroke: var(--panel-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.lgd-flow svg [data-legend-count-badge] text { fill: var(--text-muted); font-size: 8px; font-weight: 700; text-anchor: middle; }
+.lgd-flow svg [data-legend-kind][data-legend-selected] [data-legend-hit] { stroke: var(--database-stroke); stroke-width: 2.2; stroke-dasharray: 3 2; }
+.lgd-flow svg [data-legend-kind][data-legend-selected] [data-legend-count-badge] rect { stroke: var(--database-stroke); stroke-width: 1.8; }
+.lgd-flow svg [data-legend-kind][data-legend-zero] { opacity: 0.44; }
+.lgd-flow svg[data-preset="signal-flow"] [data-legend-kind][data-legend-selected] [data-legend-hit] { filter: drop-shadow(0 0 4px var(--database-stroke)); }
+.lgd-flow svg[data-preset="blueprint"] [data-legend-hit], .lgd-flow svg[data-preset="blueprint"] [data-legend-count-badge] rect { rx: 0; filter: none; }
+.lgd-flow svg[data-legend-preview-active] [data-node-id], .lgd-flow svg[data-legend-preview-active] [data-edge-from] { opacity: 0.11; }
+.lgd-flow svg[data-legend-preview-active] [data-legend-preview-match] { opacity: 1; }
+.lgd-flow svg[data-legend-preview-active] [data-legend-preview-peer] { opacity: 0.62; }
+.lgd-flow svg[data-legend-preview-active] [data-legend-preview-selected] { filter: drop-shadow(0 0 8px var(--database-stroke)); }
+.lgd-flow svg[data-lens-active] [data-node-id], .lgd-flow svg[data-lens-active] [data-edge-from] { opacity: 0.11; }
+.lgd-flow svg[data-lens-active] [data-lens-match] { opacity: 1; }
+.lgd-flow svg[data-lens-active] [data-lens-peer] { opacity: 0.62; }
+.lgd-flow svg[data-lens-active] [data-lens-selected] { filter: drop-shadow(0 0 10px var(--database-stroke)); }
+.lgd-flow svg[data-preset="signal-flow"] .semantic-lens-flow { stroke-width: 3.7; opacity: 1; }
+.lgd-flow svg[data-preset="signal-flow"] .semantic-lens-flow[data-direction="out"], .lgd-flow svg[data-preset="signal-flow"] .semantic-lens-flow[data-direction="forward"] { filter: drop-shadow(0 0 6px var(--frontend-stroke)); }
+.lgd-flow svg[data-preset="signal-flow"] .semantic-lens-flow[data-direction="in"], .lgd-flow svg[data-preset="signal-flow"] .semantic-lens-flow[data-direction="reverse"] { filter: drop-shadow(0 0 6px var(--database-stroke)); }
+.lgd-flow svg[data-preset="signal-flow"] .semantic-lens-flow[data-direction="within"] { filter: drop-shadow(0 0 6px var(--messagebus-stroke)); }
+.lgd-flow svg[data-preset="blueprint"] .semantic-lens-flow { stroke-width: 2.45; stroke-linecap: square; filter: none; opacity: 0.78; }
+.lgd-flow svg[data-legend-preview-active] [data-graph-role="automatic-crossover"] > [data-graph-role="automatic-crossover-underlay"], .lgd-flow svg[data-lens-active] [data-graph-role="automatic-crossover"] > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.11; }
+.lgd-flow svg[data-legend-preview-active] [data-graph-role="automatic-crossover"]:has(> [data-legend-preview-match]) > [data-graph-role="automatic-crossover-underlay"], .lgd-flow svg[data-lens-active] [data-graph-role="automatic-crossover"]:has(> [data-lens-match]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 1; }
+.lgd-flow svg[data-legend-preview-active] [data-graph-role="automatic-crossover"]:has(> [data-legend-preview-peer]) > [data-graph-role="automatic-crossover-underlay"], .lgd-flow svg[data-lens-active] [data-graph-role="automatic-crossover"]:has(> [data-lens-peer]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.62; }
+.lgd-flow svg[data-focus-active] [data-node-id], .lgd-flow svg[data-focus-active] [data-edge-from] { opacity: 0.13; }
+.lgd-flow svg[data-focus-active] [data-graph-role="automatic-crossover"] > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.13; }
+.lgd-flow svg[data-focus-active] [data-lifecycle-rail] { opacity: 0; }
+.lgd-flow svg[data-focus-active] [data-focus-match] { opacity: 1; }
+.lgd-flow svg[data-focus-active] [data-graph-role="automatic-crossover"]:has(> [data-focus-match]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 1; }
+.lgd-flow svg[data-focus-active] [data-focus-selected] { filter: drop-shadow(0 0 10px var(--frontend-stroke)); }
+.lgd-flow svg[data-reach-active] [data-node-id], .lgd-flow svg[data-reach-active] [data-edge-from] { opacity: 0.09; }
+.lgd-flow svg[data-reach-active] [data-graph-role="automatic-crossover"] > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.09; }
+.lgd-flow svg[data-reach-active] [data-reach-match] { opacity: 1; }
+.lgd-flow svg[data-reach-active] [data-graph-role="automatic-crossover"]:has(> [data-reach-match]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 1; }
+.lgd-flow svg[data-reach-active="upstream"] [data-reach-origin] { filter: drop-shadow(0 0 11px var(--database-stroke)); }
+.lgd-flow svg[data-reach-active="downstream"] [data-reach-origin] { filter: drop-shadow(0 0 11px var(--backend-stroke)); }
+.lgd-flow svg[data-reach-active="upstream"] [data-edge-from][data-reach-match] { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--database-stroke) 72%, transparent)); }
+.lgd-flow svg[data-reach-active="downstream"] [data-edge-from][data-reach-match] { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--backend-stroke) 72%, transparent)); }
+.lgd-flow svg[data-preset="blueprint"][data-reach-active] [data-reach-origin], .lgd-flow svg[data-preset="blueprint"][data-reach-active] [data-edge-from][data-reach-match] { filter: none; }
+.lgd-flow svg[data-relationship-direct-active] [data-node-id], .lgd-flow svg[data-relationship-direct-active] [data-edge-from] { opacity: 0.16; }
+.lgd-flow svg[data-relationship-direct-active] [data-graph-role="automatic-crossover"] > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.16; }
+.lgd-flow svg[data-relationship-direct-active] [data-relationship-preview], .lgd-flow svg[data-relationship-direct-active] [data-relationship-preview-node] { opacity: 1; }
+.lgd-flow svg[data-relationship-direct-active] [data-graph-role="automatic-crossover"]:has(> [data-relationship-preview]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 1; }
+.lgd-flow svg[data-relationship-preview-active] [data-focus-match] { opacity: 0.18; }
+.lgd-flow svg[data-relationship-preview-active] [data-graph-role="automatic-crossover"]:has(> [data-focus-match]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.18; }
+.lgd-flow svg[data-relationship-preview-active] [data-lifecycle-rail] { opacity: 0; }
+.lgd-flow svg[data-relationship-preview-active] [data-relationship-preview], .lgd-flow svg[data-relationship-preview-active] [data-relationship-preview-node] { opacity: 1; }
+.lgd-flow svg[data-relationship-preview-active] [data-graph-role="automatic-crossover"]:has(> [data-relationship-preview]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 1; }
+.lgd-flow svg[data-relationship-preview-active] [data-relationship-preview] { filter: drop-shadow(0 0 5px var(--arrow-emphasis)); }
+.lgd-flow svg[data-relationship-preview-active] [data-relationship-preview] path, .lgd-flow svg[data-relationship-preview-active] path[data-relationship-preview], .lgd-flow svg[data-relationship-preview-active] [data-relationship-preview] line, .lgd-flow svg[data-relationship-preview-active] line[data-relationship-preview], .lgd-flow svg[data-relationship-preview-active] [data-relationship-preview] polyline, .lgd-flow svg[data-relationship-preview-active] polyline[data-relationship-preview] { stroke-width: 2.75; }
+.lgd-flow svg[data-relationship-preview-active] [data-relationship-preview-source] { filter: drop-shadow(0 0 7px var(--frontend-stroke)); }
+.lgd-flow svg[data-relationship-preview-active] [data-relationship-preview-target] { filter: drop-shadow(0 0 7px var(--database-stroke)); }
+.lgd-flow svg[data-preset="signal-flow"] .relationship-flow-pulse { stroke: var(--frontend-stroke); stroke-width: 3.85; filter: drop-shadow(0 0 7px var(--frontend-stroke)); }
+.lgd-flow svg[data-preset="blueprint"] .relationship-flow-pulse { stroke-width: 2.5; stroke-linecap: square; filter: none; }
+.lgd-flow svg[data-preset="editorial"] .relationship-flow-pulse { stroke: var(--arrow-emphasis); stroke-width: 2.75; filter: none; }
+.lgd-flow svg[data-preset="signal-flow"] .semantic-flow-token { filter: drop-shadow(0 0 5px currentColor); }
+.lgd-flow svg[data-preset="blueprint"] .semantic-flow-token { filter: none; }
+.lgd-flow svg[data-preset="editorial"] .semantic-flow-token { filter: none; }
+.lgd-flow svg[data-intent-trace-active] [data-node-id] { fill-opacity: 0.2; stroke-opacity: 0.2; }
+.lgd-flow svg [data-node-id] > .c-mask { fill-opacity: 1; }
+.lgd-flow svg[data-intent-trace-active] [data-node-id][data-intent-trace-match] { fill-opacity: 1; stroke-opacity: 1; }
+.lgd-flow svg[data-intent-trace-active] [data-edge-from] { opacity: 0.2; }
+.lgd-flow svg[data-intent-trace-active] [data-graph-role="automatic-crossover"] > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.2; }
+.lgd-flow svg[data-intent-trace-active] [data-lifecycle-rail] { opacity: 0; }
+.lgd-flow svg[data-intent-trace-active] [data-intent-trace-match] { opacity: 1; }
+.lgd-flow svg[data-intent-trace-active] [data-graph-role="automatic-crossover"]:has(> [data-intent-trace-match]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 1; }
+.lgd-flow svg[data-intent-trace-active] [data-intent-trace-selected] { filter: drop-shadow(0 0 10px var(--frontend-stroke)); }
+.lgd-flow svg[data-preset="blueprint"] [data-intent-trace-selected], .lgd-flow svg[data-preset="blueprint"] .intent-trace-flow { filter: none; stroke-linecap: square; }
+.lgd-flow svg[data-preset="editorial"] [data-intent-trace-selected], .lgd-flow svg[data-preset="editorial"] .intent-trace-flow { filter: none; }
+.lgd-flow svg[data-route-picking="target"] [data-node-id] { opacity: 0.24; }
+.lgd-flow svg[data-route-picking="target"] [data-route-candidate], .lgd-flow svg[data-route-picking="target"] [data-route-start] { opacity: 1; }
+.lgd-flow svg[data-route-picking] [data-route-start] { filter: drop-shadow(0 0 10px var(--frontend-stroke)); }
+.lgd-flow svg[data-route-active] [data-node-id], .lgd-flow svg[data-route-active] [data-edge-from] { opacity: 0.11; }
+.lgd-flow svg[data-route-active] [data-graph-role="automatic-crossover"] > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.11; }
+.lgd-flow svg[data-route-active] [data-route-match] { opacity: 1; }
+.lgd-flow svg[data-route-active] [data-graph-role="automatic-crossover"]:has(> [data-route-match]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 1; }
+.lgd-flow svg[data-route-active] [data-route-start] { filter: drop-shadow(0 0 11px var(--frontend-stroke)); }
+.lgd-flow svg[data-route-active] [data-route-end] { filter: drop-shadow(0 0 11px var(--security-stroke)); }
+.lgd-flow svg[data-route-active] [data-route-step]:not([data-route-start]):not([data-route-end]) { filter: drop-shadow(0 0 7px var(--backend-stroke)); }
+.lgd-flow svg[data-route-journey] [data-route-match][data-route-journey-state="past"] { opacity: 0.62; }
+.lgd-flow svg[data-route-journey] [data-route-match][data-route-journey-state="future"] { opacity: 0.34; }
+.lgd-flow svg[data-route-journey] [data-route-match][data-route-journey-state="current"] { opacity: 1; }
+.lgd-flow svg[data-route-journey] [data-graph-role="automatic-crossover"]:has(> [data-route-match][data-route-journey-state="past"]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.62; }
+.lgd-flow svg[data-route-journey] [data-graph-role="automatic-crossover"]:has(> [data-route-match][data-route-journey-state="future"]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 0.34; }
+.lgd-flow svg[data-route-journey] [data-graph-role="automatic-crossover"]:has(> [data-route-match][data-route-journey-state="current"]) > [data-graph-role="automatic-crossover-underlay"] { opacity: 1; }
+.lgd-flow svg[data-route-journey] [data-node-id][data-route-journey-current] { filter: drop-shadow(0 0 10px var(--backend-stroke)); }
+.lgd-flow svg[data-route-journey] [data-edge-from][data-route-journey-current] { opacity: 1; filter: drop-shadow(0 0 6px var(--backend-stroke)); }
+.lgd-flow svg[data-preset="blueprint"] [data-route-start], .lgd-flow svg[data-preset="blueprint"] [data-route-end], .lgd-flow svg[data-preset="blueprint"] [data-route-step], .lgd-flow svg[data-preset="blueprint"] .route-probe-flow { filter: none; stroke-linecap: square; }
+.lgd-flow svg[data-preset="blueprint"] .route-journey-flow { filter: none; stroke-linecap: square; }
+.lgd-flow svg[data-preset="editorial"] [data-route-start], .lgd-flow svg[data-preset="editorial"] [data-route-end], .lgd-flow svg[data-preset="editorial"] [data-route-step], .lgd-flow svg[data-preset="editorial"] .route-probe-flow, .lgd-flow svg[data-preset="editorial"] .route-journey-flow { filter: none; }
+.lgd-flow svg[data-preset="editorial"] .c-grid { stroke-dasharray: 1 4; opacity: 0.48; }
+.lgd-flow svg[data-preset="editorial"] .c-region { fill: color-mix(in srgb, var(--cloud-fill) 48%, transparent); stroke-dasharray: 9 4; }
+.lgd-flow svg[data-preset="editorial"][data-focus-active] [data-focus-selected] { filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--text) 18%, transparent)); }
+.lgd-flow svg[data-preset="blueprint"] .c-grid { stroke-dasharray: 1 3; opacity: 0.78; }
+.lgd-flow svg[data-preset="blueprint"] .c-region { fill: color-mix(in srgb, var(--cloud-fill) 58%, transparent); stroke-dasharray: 12 4 2 4; }
+.lgd-flow svg[data-preset="blueprint"] .c-security-group, .lgd-flow svg[data-preset="blueprint"] .c-lane { stroke-dasharray: 7 3; }
+.lgd-flow svg[data-preset="blueprint"][data-focus-active] [data-focus-selected] { filter: drop-shadow(0 0 3px var(--frontend-stroke)); }
+.lgd-flow svg[data-preset="blueprint"][data-focus-active][data-reach-active] [data-focus-selected][data-reach-origin] { filter: none; }
+.lgd-flow svg[data-preset="blueprint"][data-relationship-preview-active] [data-relationship-preview], .lgd-flow svg[data-preset="blueprint"][data-relationship-preview-active] [data-relationship-preview-source], .lgd-flow svg[data-preset="blueprint"][data-relationship-preview-active] [data-relationship-preview-target] { filter: drop-shadow(0 0 3px var(--frontend-stroke)); }
+.lgd-flow .c-security-group { fill: transparent; stroke: var(--security-stroke); stroke-dasharray: 4,4; }
+.lgd-flow .c-region { fill: rgba(251, 191, 36, 0.05); stroke: var(--cloud-stroke); stroke-dasharray: 8,4; }
+.lgd-flow .c-lane { fill: var(--lane-fill); stroke: var(--lane-stroke); stroke-dasharray: 6,6; }
+.lgd-flow svg[data-animation="trace"] { --flow-cycle: 6.4s; --flow-halo-peak: 0.17; --flow-glow-peak: 0.5; --flow-tail-peak: 0.42; --flow-head-peak: 0.95; --flow-wake-peak: 0.3; --flow-ripple-peak: 0.65; }
+.lgd-flow svg[data-preset="editorial"] .ambient-flow-fill { --flow-peak: 0.2; }
+.lgd-flow svg[data-preset="editorial"] .ambient-flow-playhead-glow { --flow-peak: 0.14; }
+.lgd-flow svg[data-preset="blueprint"] .ambient-edge-flow { stroke-linecap: square; }
+.lgd-flow svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; --flow-tail-peak: 0.2; --flow-head-peak: 0.7; --flow-wake-peak: 0.14; --flow-ripple-peak: 0.3; }
+</style>
+<rect class="archify-bake-background" x="0" y="0" width="1132" height="668" fill="var(--bg)"/>
+
+        <title id="archify-diagram-title">用户视角 · 获客全流程</title>
+        <desc id="archify-diagram-description">你给目标、做审批；程序负责找、抓、分、回、同步</desc>
+        <!-- Definitions -->
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-default" />
+          </marker>
+          <marker id="arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+          </marker>
+          <marker id="arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-security" />
+          </marker>
+          <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
+          </marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/>
+          </pattern>
+        </defs>
+        <style>
+          svg[data-node-ui] [data-node-id] > rect:not(.c-mask) { stroke-width: 1.25px; }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-frontend { fill: color-mix(in srgb, var(--frontend-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--frontend-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-backend { fill: color-mix(in srgb, var(--backend-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--backend-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-database { fill: color-mix(in srgb, var(--database-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--database-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-cloud { fill: color-mix(in srgb, var(--cloud-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--cloud-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-security { fill: color-mix(in srgb, var(--security-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--security-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-messagebus { fill: color-mix(in srgb, var(--messagebus-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--messagebus-stroke) 72%, var(--mask)); }
+          :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] > rect:not(.c-mask).c-external { fill: color-mix(in srgb, var(--external-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--external-stroke) 72%, var(--mask)); }
+          svg[data-node-ui]:is([data-preset="classic"], [data-preset="signal-flow"], [data-preset="editorial"]) .c-region { fill: color-mix(in srgb, var(--cloud-stroke) 3%, transparent); stroke: color-mix(in srgb, var(--cloud-stroke) 42%, var(--lane-stroke)); stroke-dasharray: none; }
+          svg[data-node-ui] .c-security-group { stroke: color-mix(in srgb, var(--security-stroke) 58%, var(--lane-stroke)); }
+          svg[data-node-ui]:is([data-preset="classic"], [data-preset="signal-flow"], [data-preset="editorial"]) .c-security-group { stroke-dasharray: 4 3; }
+          svg[data-node-ui]:is([data-preset="classic"], [data-preset="signal-flow"], [data-preset="editorial"]) .c-lane { stroke: var(--lane-stroke); stroke-dasharray: none; }
+          svg[data-node-ui] [data-graph-role="structural-frame-label-mask"] { rx: 5px; fill: color-mix(in srgb, var(--cloud-stroke) 10%, var(--mask)); stroke: color-mix(in srgb, var(--cloud-stroke) 38%, var(--mask)); stroke-width: .8px; }
+          svg[data-node-ui] [data-composition-frame-kind="security-group"] > [data-graph-role="structural-frame-label-mask"] { fill: color-mix(in srgb, var(--security-stroke) 9%, var(--mask)); stroke: color-mix(in srgb, var(--security-stroke) 36%, var(--mask)); }
+          svg[data-node-ui] .phase-rule { opacity: .5; stroke-dasharray: none; }
+          svg[data-node-ui] .phase-chip { stroke: var(--lane-stroke); stroke-width: .75px; }
+          svg[data-node-ui] g[data-edge-from] > rect.c-mask { rx: 7px; stroke: var(--lane-stroke); stroke-width: .75px; }
+          svg[data-node-ui][data-preset="blueprint"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] > rect.c-mask, .phase-chip) { rx: 2px; }
+          svg[data-node-ui][data-preset="editorial"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] > rect.c-mask, .phase-chip) { rx: 3px; }
+        </style>
+
+        <!-- Background Grid -->
+        <rect width="100%" height="100%" fill="url(#grid)" />
+
+        <!-- Swimlanes -->
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="1076" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="74" class="t-muted" font-size="10" font-weight="600">01 / 实体</text>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="176" width="1076" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="198" class="t-muted" font-size="10" font-weight="600">02 / 输入</text>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="300" width="1076" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="322" class="t-muted" font-size="10" font-weight="600">03 / 动作</text>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="424" width="1076" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="446" class="t-muted" font-size="10" font-weight="600">04 / 输出</text>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-4" x="40" y="548" width="1076" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="570" class="t-muted" font-size="10" font-weight="600">05 / 审批</text>
+
+        <!-- Phase headers -->
+
+
+        <!-- Workflow groups -->
+
+
+        <!-- Edge paths -->
+        <path data-edge-from="agent" data-edge-to="find" data-edge-label="按目标执行" data-edge-key="0" data-edge-id="e-agent-find" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="380,119;409.5,119;409.5,325;487,325;487,341" d="M 380 119 L 401.5 119 Q 409.5 119 409.5 127 L 409.5 317 Q 409.5 325 417.5 325 L 479 325 Q 487 325 487 333 L 487 341" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="candidates" data-edge-to="reviewVideo" data-edge-label="待你审核" data-edge-key="1" data-edge-id="e-candidates-review" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="487,517;487,589" d="M 487 517 L 487 589" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="fetch" data-edge-to="xlsx" data-edge-label="分类 + 评级" data-edge-key="2" data-edge-id="e-fetch-xlsx" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="669,393;669,465" d="M 669 393 L 669 465" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="find" data-edge-to="candidates" data-edge-label="生成候选" data-edge-key="3" data-edge-id="e-find-candidates" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="487,393;487,465" d="M 487 393 L 487 465" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="goal" data-edge-to="agent" data-edge-label="交给助手" data-edge-key="4" data-edge-id="e-goal-agent" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,243;227.5,243;227.5,161;281,161;281,145" d="M 198 243 L 219.5 243 Q 227.5 243 227.5 235 L 227.5 169 Q 227.5 161 235.5 161 L 273 161 Q 281 161 281 153 L 281 145" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="leads" data-edge-to="reviewTalk" data-edge-label="挑人 · 话术" data-edge-key="5" data-edge-id="e-leads-review" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="851,517;851,589" d="M 851 517 L 851 589" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="login" data-edge-to="fetch" data-edge-label="带登录态" data-edge-key="6" data-edge-id="e-login-fetch" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="562,243;669,243;669,341" d="M 562 243 L 661 243 Q 669 243 669 251 L 669 341" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="reply" data-edge-to="sent" data-edge-label="回复记录" data-edge-key="7" data-edge-id="e-reply-sent" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="1033,393;1033,465" d="M 1033 393 L 1033 465" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="reviewVideo" data-edge-to="fetch" data-edge-label="通过后抓取" data-edge-key="8" data-edge-id="e-review-fetch" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="511,589;511,573;576.5,573;576.5,367;594,367" d="M 511 589 L 511 581 Q 511 573 519 573 L 568.5 573 Q 576.5 573 576.5 565 L 576.5 375 Q 576.5 367 584.5 367 L 594 367" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="reviewComment" data-edge-to="leads" data-edge-label="S/A 进线索池" data-edge-key="9" data-edge-id="e-review-leads" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="744,615;773.5,615;773.5,533;827,533;827,517" d="M 744 615 L 765.5 615 Q 773.5 615 773.5 607 L 773.5 541 Q 773.5 533 781.5 533 L 819 533 Q 827 533 827 525 L 827 517" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="reviewTalk" data-edge-to="reply" data-edge-label="批准后发送" data-edge-key="10" data-edge-id="e-review-reply" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="926,615;955.5,615;955.5,325;1033,325;1033,341" d="M 926 615 L 947.5 615 Q 955.5 615 955.5 607 L 955.5 333 Q 955.5 325 963.5 325 L 1025 325 Q 1033 325 1033 333 L 1033 341" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="rules" data-edge-to="agent" data-edge-label="判定标准 · 话术" data-edge-key="11" data-edge-id="e-rules-agent" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="305,217;305,145" d="M 305 217 L 305 145" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="xlsx" data-edge-to="reviewComment" data-edge-label="待你复核" data-edge-key="12" data-edge-id="e-xlsx-review" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="669,517;669,589" d="M 669 517 L 669 589" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="you" data-edge-to="goal" data-edge-label="录入 / 管理目标" data-edge-key="13" data-edge-id="e-you-goal" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="123,145;123,217" d="M 123 145 L 123 217" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="you" data-edge-to="reviewVideo" data-edge-label="保留 / 剔除候选" data-edge-key="14" data-edge-id="e-you-review" data-edge-role="" data-composition-points="48,119;20,119;20,615;412,615" d="M 48 119 L 28 119 Q 20 119 20 127 L 20 607 Q 20 615 28 615 L 412 615" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+
+        <path class="a-default" data-bypass-for="reviewVideo" data-edge-id="b-candidates-fetch" data-edge-from="candidates" data-edge-to="fetch" data-edge-label="筛选后抓取" d="M 487 517 L 487 548 Q 487 556 495 556 L 570 556 Q 578 556 578 548 L 578 375 Q 578 367 586 367 L 594 367" stroke-width="1.4" marker-end="url(#arrowhead)" style="display:none"/>
+        <path class="a-default" data-bypass-for="reviewComment" data-edge-id="b-xlsx-leads" data-edge-from="xlsx" data-edge-to="leads" data-edge-label="S/A 进线索池" d="M 669 517 L 669 548 Q 669 556 677 556 L 752 556 Q 760 556 760 548 L 760 499 Q 760 491 768 491 L 776 491" stroke-width="1.4" marker-end="url(#arrowhead)" style="display:none"/>
+        <path class="a-default" data-bypass-for="reviewTalk" data-edge-id="b-leads-reply" data-edge-from="leads" data-edge-to="reply" data-edge-label="生成并发送" d="M 881 517 L 881 548 Q 881 556 889 556 L 934 556 Q 942 556 942 548 L 942 375 Q 942 367 950 367 L 958 367" stroke-width="1.4" marker-end="url(#arrowhead)" style="display:none"/>
+        <!-- Nodes -->
+        <g id="node-you" data-node-id="you" data-node-label="你（运营人）" tabindex="0" role="button" aria-label="聚焦你（运营人），说出需求 · 做审批, 实体" aria-pressed="false" data-node-kind="external" data-node-sublabel="说出需求 · 做审批" data-node-context="实体" data-state="entity">
+          <title>你（运营人） · 说出需求 · 做审批 · 实体</title>
+          <rect x="48" y="93" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="48" y="93" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="person" class="semantic-sigil s-external" transform="translate(54 99) scale(0.6875)">
+            <circle cx="8" cy="4.5" r="2.5"/><path d="M3 14v-2a5 5 0 0 1 10 0v2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="123" y="114" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">你（运营人）</text>
+          <text data-detail="context" x="123" y="131" class="t-muted" font-size="8" text-anchor="middle">说出需求 · 做审批</text>
+        </g>
+
+        <g id="node-agent" data-node-id="agent" data-node-label="AI 助手" tabindex="0" role="button" aria-label="聚焦AI 助手，按标准自动执行, 实体" aria-pressed="false" data-node-kind="external" data-node-sublabel="按标准自动执行" data-node-context="实体" data-state="entity">
+          <title>AI 助手 · 按标准自动执行 · 实体</title>
+          <rect x="230" y="93" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="230" y="93" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-external" transform="translate(236 99) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="305" y="114" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">AI 助手</text>
+          <text data-detail="context" x="305" y="131" class="t-muted" font-size="8" text-anchor="middle">按标准自动执行</text>
+        </g>
+
+        <g id="node-goal" data-node-id="goal" data-node-label="目标录入" tabindex="0" role="button" aria-label="聚焦目标录入，多个目标 · 点击打开, 输入" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="多个目标 · 点击打开" data-node-context="输入" data-state="idle">
+          <title>目标录入 · 多个目标 · 点击打开 · 输入</title>
+          <rect x="48" y="217" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="48" y="217" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="flag" class="semantic-sigil s-frontend" transform="translate(54 223) scale(0.6875)">
+            <path d="M3 14V2h10l-2 3 2 3H3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="123" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">目标录入</text>
+          <text data-detail="context" x="123" y="255" class="t-muted" font-size="8" text-anchor="middle">多个目标 · 点击打开</text>
+        </g>
+
+        <g id="node-rules" data-node-id="rules" data-node-label="标准与话术" tabindex="0" role="button" aria-label="聚焦标准与话术，判定细则 · 回复话术, 输入" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="判定细则 · 回复话术" data-node-context="输入" data-state="idle">
+          <title>标准与话术 · 判定细则 · 回复话术 · 输入</title>
+          <rect x="230" y="217" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="230" y="217" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-frontend" transform="translate(236 223) scale(0.6875)">
+            <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="305" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">标准与话术</text>
+          <text data-detail="context" x="305" y="255" class="t-muted" font-size="8" text-anchor="middle">判定细则 · 回复话术</text>
+        </g>
+
+        <g id="node-login" data-node-id="login" data-node-label="账号登录态" tabindex="0" role="button" aria-label="聚焦账号登录态，扫码一次 · 约 20 天有效, 输入" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="扫码一次 · 约 20 天有效" data-node-context="输入" data-state="idle">
+          <title>账号登录态 · 扫码一次 · 约 20 天有效 · 输入</title>
+          <rect x="412" y="217" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="412" y="217" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-frontend" transform="translate(418 223) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="487" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">账号登录态</text>
+          <text data-detail="context" x="487" y="255" class="t-muted" font-size="8" text-anchor="middle">扫码一次 · 约 20 天有效</text>
+        </g>
+
+        <g id="node-find" data-node-id="find" data-node-label="找视频" tabindex="0" role="button" aria-label="聚焦找视频，Fn1 按目标找候选, 动作" aria-pressed="false" data-node-kind="external" data-node-sublabel="Fn1 按目标找候选" data-node-context="动作" data-state="idle">
+          <title>找视频 · Fn1 按目标找候选 · 动作</title>
+          <rect x="412" y="341" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="412" y="341" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="start" class="semantic-sigil s-external" transform="translate(418 347) scale(0.6875)">
+            <circle cx="8" cy="8" r="5"/>
+            <path d="m7 5.4 3.6 2.6L7 10.6Z" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="487" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">找视频</text>
+          <text data-detail="context" x="487" y="379" class="t-muted" font-size="8" text-anchor="middle">Fn1 按目标找候选</text>
+        </g>
+
+        <g id="node-fetch" data-node-id="fetch" data-node-label="抓评论并分类" tabindex="0" role="button" aria-label="聚焦抓评论并分类，Fn2 抓评论树 + 评级, 动作" aria-pressed="false" data-node-kind="external" data-node-sublabel="Fn2 抓评论树 + 评级" data-node-context="动作" data-state="idle">
+          <title>抓评论并分类 · Fn2 抓评论树 + 评级 · 动作</title>
+          <rect x="594" y="341" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="594" y="341" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-external" transform="translate(600 347) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="669" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">抓评论并分类</text>
+          <text data-detail="context" x="669" y="379" class="t-muted" font-size="8" text-anchor="middle">Fn2 抓评论树 + 评级</text>
+        </g>
+
+        <g id="node-reply" data-node-id="reply" data-node-label="回复并同步" tabindex="0" role="button" aria-label="聚焦回复并同步，Fn3 回复 + Fn4 同步, 动作" aria-pressed="false" data-node-kind="external" data-node-sublabel="Fn3 回复 + Fn4 同步" data-node-context="动作" data-state="idle">
+          <title>回复并同步 · Fn3 回复 + Fn4 同步 · 动作</title>
+          <rect x="958" y="341" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="958" y="341" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:11" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-external" transform="translate(964 347) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1033" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">回复并同步</text>
+          <text data-detail="context" x="1033" y="379" class="t-muted" font-size="8" text-anchor="middle">Fn3 回复 + Fn4 同步</text>
+        </g>
+
+        <g id="node-candidates" data-node-id="candidates" data-node-label="候选视频清单" tabindex="0" role="button" aria-label="聚焦候选视频清单，Fn1 筛出的视频, 输出" aria-pressed="false" data-node-kind="database" data-node-sublabel="Fn1 筛出的视频" data-node-context="输出" data-state="idle">
+          <title>候选视频清单 · Fn1 筛出的视频 · 输出</title>
+          <rect x="412" y="465" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="412" y="465" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="flag" class="semantic-sigil s-database" transform="translate(418 471) scale(0.6875)">
+            <path d="M3 14V2h10l-2 3 2 3H3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="487" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">候选视频清单</text>
+          <text data-detail="context" x="487" y="503" class="t-muted" font-size="8" text-anchor="middle">Fn1 筛出的视频</text>
+        </g>
+
+        <g id="node-xlsx" data-node-id="xlsx" data-node-label="分类 Excel" tabindex="0" role="button" aria-label="聚焦分类 Excel，8 工作表 + 评级, 输出" aria-pressed="false" data-node-kind="database" data-node-sublabel="8 工作表 + 评级" data-node-context="输出" data-state="idle">
+          <title>分类 Excel · 8 工作表 + 评级 · 输出</title>
+          <rect x="594" y="465" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="594" y="465" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(600 471) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="669" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">分类 Excel</text>
+          <text data-detail="context" x="669" y="503" class="t-muted" font-size="8" text-anchor="middle">8 工作表 + 评级</text>
+        </g>
+
+        <g id="node-leads" data-node-id="leads" data-node-label="线索池" tabindex="0" role="button" aria-label="聚焦线索池，S / A 级的人, 输出" aria-pressed="false" data-node-kind="database" data-node-sublabel="S / A 级的人" data-node-context="输出" data-state="idle">
+          <title>线索池 · S / A 级的人 · 输出</title>
+          <rect x="776" y="465" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="776" y="465" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:9" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(782 471) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="851" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">线索池</text>
+          <text data-detail="context" x="851" y="503" class="t-muted" font-size="8" text-anchor="middle">S / A 级的人</text>
+        </g>
+
+        <g id="node-sent" data-node-id="sent" data-node-label="回复记录" tabindex="0" role="button" aria-label="聚焦回复记录，已回复 · 已同步, 输出" aria-pressed="false" data-node-kind="database" data-node-sublabel="已回复 · 已同步" data-node-context="输出" data-state="idle">
+          <title>回复记录 · 已回复 · 已同步 · 输出</title>
+          <rect x="958" y="465" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="958" y="465" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="success" class="semantic-sigil s-database" transform="translate(964 471) scale(0.6875)">
+            <circle cx="8" cy="8" r="5.3"/>
+            <path d="m5.2 8 1.8 1.8 3.8-4"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1033" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">回复记录</text>
+          <text data-detail="context" x="1033" y="503" class="t-muted" font-size="8" text-anchor="middle">已回复 · 已同步</text>
+        </g>
+
+        <g id="node-reviewVideo" data-node-id="reviewVideo" data-node-label="视频筛选" tabindex="0" role="button" aria-label="聚焦视频筛选，保留 / 剔除候选, 审批" aria-pressed="false" data-node-kind="security" data-node-sublabel="保留 / 剔除候选" data-node-context="审批" data-state="idle">
+          <title>视频筛选 · 保留 / 剔除候选 · 审批</title>
+          <rect x="412" y="589" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="412" y="589" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-security" transform="translate(418 595) scale(0.6875)">
+            <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="487" y="610" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">视频筛选</text>
+          <text data-detail="context" x="487" y="627" class="t-muted" font-size="8" text-anchor="middle">保留 / 剔除候选</text>
+        </g>
+
+        <g id="node-reviewComment" data-node-id="reviewComment" data-node-label="评论复核" tabindex="0" role="button" aria-label="聚焦评论复核，改「人工修正」列, 审批" aria-pressed="false" data-node-kind="security" data-node-sublabel="改「人工修正」列" data-node-context="审批" data-state="idle">
+          <title>评论复核 · 改「人工修正」列 · 审批</title>
+          <rect x="594" y="589" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="594" y="589" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:8" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-security" transform="translate(600 595) scale(0.6875)">
+            <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="669" y="610" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">评论复核</text>
+          <text data-detail="context" x="669" y="627" class="t-muted" font-size="8" text-anchor="middle">改「人工修正」列</text>
+        </g>
+
+        <g id="node-reviewTalk" data-node-id="reviewTalk" data-node-label="话术审核" tabindex="0" role="button" aria-label="聚焦话术审核，批准后才发送, 审批" aria-pressed="false" data-node-kind="security" data-node-sublabel="批准后才发送" data-node-context="审批" data-state="idle">
+          <title>话术审核 · 批准后才发送 · 审批</title>
+          <rect x="776" y="589" width="150" height="52" rx="8" class="c-mask"/>
+          <rect x="776" y="589" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:10" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-security" transform="translate(782 595) scale(0.6875)">
+            <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="851" y="610" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">话术审核</text>
+          <text data-detail="context" x="851" y="627" class="t-muted" font-size="8" text-anchor="middle">批准后才发送</text>
+        </g>
+
+        <!-- Edge labels -->
+        <g data-detail="context" data-edge-from="agent" data-edge-to="find" data-edge-label="按目标执行" data-edge-key="0" data-edge-id="e-agent-find">
+          <rect x="419.25" y="305" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="448.25" y="315" class="t-muted" font-size="8" text-anchor="middle">按目标执行</text>
+        </g>
+        <g data-detail="context" data-edge-from="candidates" data-edge-to="reviewVideo" data-edge-label="待你审核" data-edge-key="1" data-edge-id="e-candidates-review">
+          <rect x="462.8" y="543" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="487" y="553" class="t-muted" font-size="8" text-anchor="middle">待你审核</text>
+        </g>
+        <g data-detail="context" data-edge-from="fetch" data-edge-to="xlsx" data-edge-label="分类 + 评级" data-edge-key="2" data-edge-id="e-fetch-xlsx">
+          <rect x="637.6" y="419" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="669" y="429" class="t-muted" font-size="8" text-anchor="middle">分类 + 评级</text>
+        </g>
+        <g data-detail="context" data-edge-from="find" data-edge-to="candidates" data-edge-label="生成候选" data-edge-key="3" data-edge-id="e-find-candidates">
+          <rect x="462.8" y="419" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="487" y="429" class="t-muted" font-size="8" text-anchor="middle">生成候选</text>
+        </g>
+        <g data-detail="context" data-edge-from="goal" data-edge-to="agent" data-edge-label="交给助手" data-edge-key="4" data-edge-id="e-goal-agent">
+          <rect x="203.3" y="192" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="227.5" y="202" class="t-muted" font-size="8" text-anchor="middle">交给助手</text>
+        </g>
+        <g data-detail="context" data-edge-from="leads" data-edge-to="reviewTalk" data-edge-label="挑人 · 话术" data-edge-key="5" data-edge-id="e-leads-review">
+          <rect x="819.6" y="543" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="851" y="553" class="t-muted" font-size="8" text-anchor="middle">挑人 · 话术</text>
+        </g>
+        <g data-detail="context" data-edge-from="login" data-edge-to="fetch" data-edge-label="带登录态" data-edge-key="6" data-edge-id="e-login-fetch">
+          <rect x="591.3" y="223" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="615.5" y="233" class="t-edge-dashed" font-size="8" text-anchor="middle">带登录态</text>
+        </g>
+        <g data-detail="context" data-edge-from="reply" data-edge-to="sent" data-edge-label="回复记录" data-edge-key="7" data-edge-id="e-reply-sent">
+          <rect x="1008.8" y="419" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="1033" y="429" class="t-muted" font-size="8" text-anchor="middle">回复记录</text>
+        </g>
+        <g data-detail="context" data-edge-from="reviewVideo" data-edge-to="fetch" data-edge-label="通过后抓取" data-edge-key="8" data-edge-id="e-review-fetch">
+          <rect x="514.75" y="553" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="543.75" y="563" class="t-muted" font-size="8" text-anchor="middle">通过后抓取</text>
+        </g>
+        <g data-detail="context" data-edge-from="reviewComment" data-edge-to="leads" data-edge-label="S/A 进线索池" data-edge-key="9" data-edge-id="e-review-leads">
+          <rect x="739.7" y="564" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="773.5" y="574" class="t-muted" font-size="8" text-anchor="middle">S/A 进线索池</text>
+        </g>
+        <g data-detail="context" data-edge-from="reviewTalk" data-edge-to="reply" data-edge-label="批准后发送" data-edge-key="10" data-edge-id="e-review-reply">
+          <rect x="965.25" y="305" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="994.25" y="315" class="t-muted" font-size="8" text-anchor="middle">批准后发送</text>
+        </g>
+        <g data-detail="context" data-edge-from="rules" data-edge-to="agent" data-edge-label="判定标准 · 话术" data-edge-key="11" data-edge-id="e-rules-agent">
+          <rect x="264" y="171" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="305" y="181" class="t-edge-dashed" font-size="8" text-anchor="middle">判定标准 · 话术</text>
+        </g>
+        <g data-detail="context" data-edge-from="xlsx" data-edge-to="reviewComment" data-edge-label="待你复核" data-edge-key="12" data-edge-id="e-xlsx-review">
+          <rect x="644.8" y="543" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="669" y="553" class="t-muted" font-size="8" text-anchor="middle">待你复核</text>
+        </g>
+        <g data-detail="context" data-edge-from="you" data-edge-to="goal" data-edge-label="录入 / 管理目标" data-edge-key="13" data-edge-id="e-you-goal">
+          <rect x="82" y="171" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="123" y="181" class="t-muted" font-size="8" text-anchor="middle">录入 / 管理目标</text>
+        </g>
+        <g data-detail="context" data-edge-from="you" data-edge-to="reviewVideo" data-edge-label="保留 / 剔除候选" data-edge-key="14" data-edge-id="e-you-review">
+          <rect x="175" y="595" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="216" y="605" class="t-muted" font-size="8" text-anchor="middle">保留 / 剔除候选</text>
+        </g>
+
+        <!-- Legend -->
+
+      
+        <g data-bypass-label-for="reviewVideo" data-edge-id="b-candidates-fetch" data-edge-from="candidates" data-edge-to="fetch" style="display:none"><rect x="504.3" y="536" width="56.4" height="14" rx="3" class="c-mask"/><text x="532.5" y="546" class="t-muted" font-size="8" text-anchor="middle">筛选后抓取</text></g>
+        <g data-bypass-label-for="reviewComment" data-edge-id="b-xlsx-leads" data-edge-from="xlsx" data-edge-to="leads" style="display:none"><rect x="680.9" y="536" width="67.2" height="14" rx="3" class="c-mask"/><text x="714.5" y="546" class="t-muted" font-size="8" text-anchor="middle">S/A 进线索池</text></g>
+        <g data-bypass-label-for="reviewTalk" data-edge-id="b-leads-reply" data-edge-from="leads" data-edge-to="reply" style="display:none"><rect x="883.3" y="536" width="56.4" height="14" rx="3" class="c-mask"/><text x="911.5" y="546" class="t-muted" font-size="8" text-anchor="middle">生成并发送</text></g>
+</svg>

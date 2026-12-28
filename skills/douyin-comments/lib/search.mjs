@@ -44,7 +44,7 @@ export function slimVideo(a) {
 export async function triggerSearch(cdp, keyword) {
   const sel = JSON.stringify(SEARCH_BOX);
   const focused = await cdp.eval(
-    '(()=>{const el=document.querySelector(' + sel + ');if(!el)return 0;el.focus();el.click();return 1})()',
+    '(()=>{const el=document.querySelector(' + sel + ');if(!el)return 0;el.focus();el.click();try{el.select&&el.select()}catch(e){}return 1})()',
     20000,
   );
   if (!focused) throw new Error('首页没找到搜索框，页面可能没正常加载');
@@ -85,26 +85,140 @@ const SCROLL = '(()=>{var all=document.querySelectorAll("div");var best=null;for
  * 返回 { keyword, videos, log, pages }
  * cdp 必须是已打开抖音首页的页面上下文。
  */
+function slimStreamVideo(a) {
+  const st = a.statistics || {};
+  const au = a.author || {};
+  return {
+    id: a.aweme_id,
+    desc: String(a.desc || ''),
+    ct: a.create_time || 0,
+    cmt: st.comment_count || 0,
+    digg: st.digg_count || 0,
+    play: st.play_count || 0,
+    share: st.share_count || 0,
+    author: au.nickname || '',
+    sec: au.sec_uid || '',
+    fans: au.follower_count || 0,
+    tags: (a.text_extra || []).map((t) => t.hashtag_name).filter(Boolean),
+    url: 'https://www.douyin.com/video/' + a.aweme_id,
+  };
+}
+
+/** 从 general/search/stream 的分块响应体里抽出每个 JSON 对象（形如 23a8\r\n{...}\r\nca8cf\r\n{...}） */
+function extractStreamJson(body) {
+  const out = [];
+  const s = String(body || '');
+  let i = 0;
+  while ((i = s.indexOf('{"status_code"', i)) >= 0) {
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    let j = i;
+    for (; j < s.length; j++) {
+      const c = s[j];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === '\\') esc = true;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') inStr = true;
+      else if (c === '{') depth++;
+      else if (c === '}') { depth--; if (depth === 0) { j++; break; } }
+    }
+    try { out.push(JSON.parse(s.slice(i, j))); } catch (e) { /* 跳过坏块 */ }
+    i = j;
+  }
+  return out;
+}
+
 export async function searchVideos(cdp, keyword, opts) {
   const o = opts || {};
   const maxScroll = Number(o.maxScroll || o.pages || 200);
   const idleLimit = Number(o.idleLimit || 6);
   const onLog = o.onLog || (() => {});
 
+  // ── 网络层捕获：整页跳转型搜索走 general/search/stream（分块响应），
+  //    页面里的 XHR 钩子看不到它；这里直接订阅 CDP 网络事件，响应完成后解析。
+  const streamItems = [];
+  const streamIds = new Map();
+  let streamMore = null;
+  let streamSeen = false;
+  const netHandler = (msg) => {
+    try {
+      if (msg.method === 'Network.responseReceived') {
+        const u = String((msg.params.response && msg.params.response.url) || '');
+        if (/general\/search\/stream/.test(u)) {
+          streamIds.set(msg.params.requestId, u);
+          if (process.env.LEADGEN_DEBUG_NET) console.error('[search:net] responseReceived', msg.params.requestId);
+        }
+      } else if (msg.method === 'Network.loadingFinished' && streamIds.has(msg.params.requestId)) {
+        const id = msg.params.requestId;
+        streamIds.delete(id);
+        cdp.send('Network.getResponseBody', { requestId: id }, 20000).then((b) => {
+          let body = b.body || '';
+          if (b.base64Encoded) body = Buffer.from(body, 'base64').toString('utf8');
+          const objs = extractStreamJson(body);
+          if (objs.length) streamSeen = true;
+          if (process.env.LEADGEN_DEBUG_NET) console.error('[search:net] body', body.length, 'objs', objs.length);
+          for (const obj of objs) {
+            if (obj && obj.has_more !== undefined) streamMore = Number(obj.has_more);
+            const data = Array.isArray(obj.data) ? obj.data : [];
+            for (const it of data) {
+              const a = it && it.aweme_info;
+              if (a && a.aweme_id) streamItems.push(slimStreamVideo(a));
+            }
+          }
+          if (process.env.LEADGEN_DEBUG_NET) console.error('[search:net] streamItems', streamItems.length, 'more', streamMore);
+        }).catch((e) => { if (process.env.LEADGEN_DEBUG_NET) console.error('[search:net] body fail', e.message.slice(0, 120)); });
+      }
+    } catch (e) { /* 网络事件处理失败不影响主流程 */ }
+  };
+  const offNet = cdp.onEvent(netHandler);
+
+  const waitCap = async (ms) => {
+    const deadline = Date.now() + ms;
+    let n = 0;
+    while (Date.now() < deadline) {
+      await sleep(1000);
+      try { n = Number(await cdp.eval('(window.__cap||[]).length', 10000)); } catch (e) { n = 0; }
+      if (n > 0 || streamItems.length > 0) break;
+    }
+    return n || streamItems.length;
+  };
+  // 抖音有时把搜索做成整页跳转（/jingxuan/search/<kw>），钩子会随旧文档失效：
+  // 用 addScriptToEvaluateOnNewDocument 把钩子预装到之后的每个新文档，页面自己发出的搜索请求也能捕获。
+  let hookId = '';
+  try {
+    const r = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: HOOK }, 10000);
+    hookId = (r && r.identifier) || '';
+  } catch (e) { hookId = ''; }
   await cdp.eval(HOOK, 20000);
   await sleep(300);
   await triggerSearch(cdp, keyword);
-
-  const deadline = Date.now() + 25000;
-  let got = 0;
-  while (Date.now() < deadline) {
-    await sleep(1000);
-    try { got = Number(await cdp.eval('(window.__cap||[]).length', 10000)); } catch (e) { got = 0; }
-    if (got > 0) break;
+  let got = await waitCap(30000);
+  if (!got) {
+    let href = '';
+    try { href = String(await cdp.eval('location.href', 10000)); } catch (e) { href = ''; }
+    if (/\/search\//.test(href) && !streamSeen) {
+      // 兜底：等新页面稳定后在结果页上再挂钩、重搜一次（结果页同样有搜索框）
+      try {
+        await sleep(2500);
+        await cdp.eval(HOOK, 20000);
+        await sleep(500);
+        await triggerSearch(cdp, keyword);
+        got = await waitCap(20000);
+      } catch (e) { got = 0; }
+    }
+  }
+  if (hookId) {
+    try { await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: hookId }, 10000); } catch (e) {}
   }
   if (!got) {
+    offNet();
     let t = 'n/a';
     try { t = String(await cdp.eval('document.title', 10000)); } catch (e) { t = 'n/a'; }
+    if (streamSeen) throw new Error('搜索结果为空（可能被限流，稍后重试）：当前页 ' + t);
     throw new Error('没捕获到搜索请求（当前页: ' + t + '）：可能被滑块拦截，或首页没登录');
   }
 
@@ -114,6 +228,8 @@ export async function searchVideos(cdp, keyword, opts) {
   let idle = 0;
   let lastCount = -1;
   let more = 1;
+  let streamRead = 0;
+  let lastXhrMore = undefined;
 
   for (let r = 0; r < maxScroll; r++) {
     const pos = String(await cdp.eval(SCROLL, 15000));
@@ -129,8 +245,16 @@ export async function searchVideos(cdp, keyword, opts) {
         fresh++;
       }
     }
+    for (; streamRead < streamItems.length; streamRead++) {
+      const v = streamItems[streamRead];
+      if (seen.has(v.id)) continue;
+      seen.add(v.id);
+      videos.push(v);
+      fresh++;
+    }
     const last = all[all.length - 1] || {};
-    more = last.more;
+    if (last.more !== undefined) lastXhrMore = last.more;
+    more = (lastXhrMore === 0 || streamMore === 0) ? 0 : (lastXhrMore !== undefined ? lastXhrMore : (streamMore !== null ? streamMore : 1));
     log.push({ r, scroll: pos, pages: all.length, fresh, unique: videos.length, more });
     if (all.length === lastCount && fresh === 0) idle++; else idle = 0;
     lastCount = all.length;
@@ -138,5 +262,6 @@ export async function searchVideos(cdp, keyword, opts) {
     if (idle >= idleLimit) { onLog('  连续', idleLimit, '轮无新增，停止'); break; }
   }
 
-  return { keyword, videos, log, pages: lastCount, cursor: 0 };
+  offNet();
+  return { keyword, videos, log, pages: Math.max(lastCount, streamItems.length > 0 ? 1 : 0), cursor: 0 };
 }

@@ -1,9 +1,14 @@
 {
   "name": "dsh-lead-gen",
-  "version": "0.3.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
   "description": "抖音获客助手 · 评论线索筛选 DSH 插件（规则可配置，分类与话术不入公开仓库）",
   "keywords": [
     "dsh",
@@ -31,6 +36,11 @@
     "LICENSE"
   ],
   "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [],
+      "external": []
+    },
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
@@ -45,6 +55,9 @@
     "selftest:skill": "node scripts/selftest-skill.mjs",
     "install-skill": "node scripts/install-skill.mjs",
     "doctor": "node skills/douyin-comments/bin/doctor.mjs",
-    "selftest:rating": "node skills/douyin-comments/bin/selftest-rating.mjs"
+    "selftest:rating": "node skills/douyin-comments/bin/selftest-rating.mjs",
+    "build:flow": "node scripts/build-flow.mjs",
+    "selftest:flow": "node scripts/selftest-flow.mjs",
+    "selftest:goals": "node scripts/selftest-goals.mjs"
   }
 }

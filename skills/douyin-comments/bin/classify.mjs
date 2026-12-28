@@ -12,7 +12,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseArgs, workspaceRoot, outRoot, ensureDir, log, printResult } from '../lib/cli.mjs';
+import { parseArgs, workspaceRoot, outRoot, ensureDir, log, printResult, writeJson } from '../lib/cli.mjs';
 import { readCsv } from '../lib/table.mjs';
 import { CATEGORIES, classify, summarize } from '../lib/rules.mjs';
 import { GRADES, rate, summarizeGrades } from '../lib/rating.mjs';
@@ -283,6 +283,40 @@ const masterData = all.slice(1);
 const m = buildSheets(masterData, head, '全量');
 const masterOut = path.join(videoDir, folder + '-总评论-分类.xlsx');
 const masterWritten = safeWrite(masterOut, buildWorkbook(m.sheets));
+
+// 机器可读的分类快照：插件 UI 直接读它展示结果，不去解析带公式的 xlsx。
+// 与 xlsx 的「全量分类总表」同一份数据，内容一致。
+const classifyStateDir = ensureDir(path.join(outRoot(ws), '_state', 'classify'));
+const videoMeta = (() => {
+  try {
+    const stDir = path.join(outRoot(ws), '_state');
+    for (const f of fs.readdirSync(stDir)) {
+      if (!f.endsWith('.json')) continue;
+      const st = JSON.parse(fs.readFileSync(path.join(stDir, f), 'utf8'));
+      if (st && st.folder === folder) {
+        return { awemeId: String(st.awemeId || ''), title: String(st.title || ''), author: String(st.author || ''), fetchedAt: String(st.fetchedAt || '') };
+      }
+    }
+  } catch (e) { /* 标题读不到不影响出表 */ }
+  return { awemeId: '', title: '', author: '', fetchedAt: '' };
+})();
+const classifyJson = path.join(classifyStateDir, folder + '.json');
+writeJson(classifyJson, {
+  folder,
+  ...videoMeta,
+  generatedAt: new Date().toISOString(),
+  total: m.sum.total,
+  count: m.sum.count,
+  low: m.sum.low,
+  gradeCount: m.gradeSum.count,
+  actionable: m.gradeSum.actionable,
+  masterXlsx: path.basename(masterWritten),
+  rows: m.sheets[0].rows.map((r) => ({
+    no: r[0], level: r[1], code: r[2], name: r[3], conf: r[4], basis: r[5],
+    nick: r[6], text: r[7], like: r[11], ip: r[13], dy: r[14], uid: r[15], sec: r[16],
+    time: r[17], cid: r[22], grade: r[24], gradeName: r[25], action: r[26], days: r[28], group: r[29],
+  })),
+});
 
 let snapOut = null;
 let snapTotal = 0;

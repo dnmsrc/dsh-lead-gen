@@ -40,6 +40,13 @@ function filesFor(p, stamp) {
   return { dir: d, queue: path.join(d, s + '.queue.json'), result: path.join(d, s + '.result.json') };
 }
 
+/** 列出某审核点下所有待审队列（多目标时一批有多个：<批次>.<目标ID>） */
+function allQueues(p) {
+  const d = reviewsDir(stateDir, p);
+  return fs.readdirSync(d).filter((f) => f.endsWith('.queue.json')).sort()
+    .map((f) => path.join(d, f));
+}
+
 if (cmd === 'status') {
   const rows = ['fn1', 'classify'].map((p) => ({
     point: p,
@@ -56,6 +63,35 @@ if (cmd === 'status') {
   }
   printResult({ ok: true, reviews: out });
 } else if (cmd === 'prompt') {
+  // 多目标：不指定 --stamp 时列出全部队列（每个目标一段）
+  if (!args.stamp) {
+    const qs = allQueues(point);
+    if (!qs.length) throw new Error('还没有任何待审清单：先跑 find.mjs');
+    const manual = ['manual', 'both'].includes((cfg[point] && cfg[point].mode) || 'off');
+    for (const qf of qs) {
+      const q = loadJsonFile(qf);
+      const stamp = q.stamp || path.basename(qf).replace(/\.queue\.json$/, '');
+      const lines = [];
+      lines.push('你在做「' + point + '」这一步的审核，共 ' + q.total + ' 条。' + (q.goalText ? '（目标：' + q.goalText + '）' : ''));
+      lines.push('');
+      lines.push('【判定标准】');
+      lines.push(q.criteria || '(未配置 criteria)');
+      lines.push('');
+      lines.push('【待审清单】');
+      for (const it of q.items) {
+        const bits = [];
+        if (it.cmt !== undefined) bits.push('评论 ' + it.cmt);
+        if (it.author) bits.push('作者 ' + it.author);
+        if ((it.tags || []).length) bits.push('话题 ' + it.tags.join('/'));
+        lines.push(it.i + '. ' + String(it.desc || '').replace(/\s+/g, ' ').slice(0, 90) + (bits.length ? '　|　' + bits.join('　') : ''));
+      }
+      lines.push('');
+      lines.push('结论文件：' + path.join(path.dirname(qf), stamp + '.result.json'));
+      lines.push('格式：{"point":"' + point + '","stamp":"' + stamp + '","reviewedBy":"' + (manual ? 'user' : 'agent') + '","items":[{"i":1,"keep":true,"score":80,"why":"20字内"}]}');
+      lines.push('');
+      process.stdout.write(lines.join('\n') + '\n');
+    }
+  } else {
   const f = filesFor(point, args.stamp ? String(args.stamp) : '');
   const q = loadJsonFile(f.queue);
   const lines = [];
@@ -79,13 +115,26 @@ if (cmd === 'status') {
   }
   lines.push('');
   lines.push('把结论写成 JSON 保存到：' + f.result);
-  lines.push('格式：{"point":"' + point + '","stamp":"' + q.stamp + '","reviewedBy":"agent","items":[{"i":1,"keep":true,"score":80,"why":"20字内"}]}');
+  const manual = ['manual', 'both'].includes((cfg[point] && cfg[point].mode) || 'off');
+  lines.push('格式：{"point":"' + point + '","stamp":"' + q.stamp + '","reviewedBy":"' + (manual ? 'user' : 'agent') + '","items":[{"i":1,"keep":true,"score":80,"why":"20字内"}]}');
   process.stdout.write(lines.join('\n') + '\n');
+  }
 } else if (cmd === 'apply') {
+  if (!args.stamp) {
+    const qs = allQueues(point);
+    if (qs.length > 1) throw new Error('当前有 ' + qs.length + ' 个待审队列（多目标），请用 --stamp 指定其中一个：' + qs.map((f) => path.basename(f).replace(/\.queue\.json$/, '')).join(', '));
+  }
   const f = filesFor(point, args.stamp ? String(args.stamp) : '');
   const q = loadJsonFile(f.queue);
   if (!fs.existsSync(f.result)) throw new Error('还没有审核结论：' + f.result);
   const r = loadJsonFile(f.result);
+  // 人工审核闸门：mode=manual / both 时，AI 不能自己写一份 agent 结论把流程推过去。
+  // 用户在对话里确认后，由 AI 代写 result.json 时 reviewedBy 记 "user"（结论来自用户）。
+  const mode = (cfg[point] && cfg[point].mode) || 'off';
+  const by = String(r.reviewedBy || '').toLowerCase();
+  if ((mode === 'manual' || mode === 'both') && /^(agent|ai|auto|assistant|llm|model|bot)$/.test(by)) {
+    throw new Error('「' + point + '」当前是人工审核（mode=' + mode + '）：等待用户给出结论，agent 不能代审。用户确认后再 apply，reviewedBy 写 "user"。');
+  }
   const applied = applyResult(q, r);
   applied.point = point;
   applied.stamp = q.stamp;

@@ -19,6 +19,9 @@ Thumbs.db
 skills/douyin-comments/profiles/default.json
 skills/douyin-comments/tests/human-review-42.json
 
+# ---- 获客插件会话数据：用户本地维护，绝不入库 ----
+.leadgen/
+
 # ---- 本地状态与零散导出 ----
 .local/
 抖音评论_*.csv
@@ -44,3 +47,9 @@ probe_*.mjs
 
 # 图表工具的校验产物（含本地绝对路径，每次重跑都会变）
 docs/diagrams/*.json
+
+# ---- 含真实用户数据的截图：只留本地，不入库 ----
+docs/screenshots/results-page.png
+docs/screenshots/results-videos.png
+docs/screenshots/comments-expanded.png
+docs/screenshots/settings-page.png

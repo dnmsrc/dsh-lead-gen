@@ -15,7 +15,7 @@ export function killProfileUsers(dir) {
     execSync('powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq \'chrome.exe\' } | Where-Object { $_.CommandLine -and $_.CommandLine.Contains(\'' + q + '\') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"', { stdio: 'ignore', timeout: 40000 });
   } catch (e) { /* 没有占用者就算了 */ }
 }
-import { connectEndpoint, openTarget } from './cdp.mjs';
+import { connectEndpoint, openTarget, CDP } from './cdp.mjs';
 
 export const BROWSER_FLAGS = [
   '--no-first-run',
@@ -36,6 +36,7 @@ export class BrowserSession {
     this.headful = opts.headful !== false;
     this.reused = false;
     this.pages = [];
+    this.extraArgs = Array.isArray(opts.extraArgs) ? opts.extraArgs : [];
   }
 
   get endpoint() { return 'http://127.0.0.1:' + this.port; }
@@ -65,7 +66,7 @@ export class BrowserSession {
     await new Promise((r) => setTimeout(r, 800));
     fs.mkdirSync(this.profileDir, { recursive: true });
     const port = await freePort();
-    const args = ['--remote-debugging-port=' + port, '--user-data-dir=' + this.profileDir, ...BROWSER_FLAGS];
+    const args = ['--remote-debugging-port=' + port, '--user-data-dir=' + this.profileDir, ...BROWSER_FLAGS, ...this.extraArgs];
     if (!this.headful) args.push('--headless=new');
     if (!IS_WIN) args.push('--disable-dev-shm-usage');
     args.push('about:blank');
@@ -77,8 +78,33 @@ export class BrowserSession {
     return { port: this.port, reused: false };
   }
 
-  async open(url) {
-    const { cdp, target } = await openTarget(this.endpoint, url);
+  /**
+   * 新开一个页面。默认是同窗口页签；newWindow=true 时开独立窗口。
+   * 多目标并行必须用独立窗口：实测同一窗口的页签只有前台那个能继续懒加载，
+   * 后台页签会停在首屏（has_more=1、连续 6 轮无新增），结果被悄悄截断。
+   */
+  async open(url, opts) {
+    const o = opts || {};
+    if (!o.newWindow) {
+      const { cdp, target } = await openTarget(this.endpoint, url);
+      this.pages.push(cdp);
+      return { cdp, target };
+    }
+    const { cdp: browser } = await connectEndpoint(this.endpoint, 8000);
+    let targetId = '';
+    try {
+      const r = await browser.send('Target.createTarget', { url, newWindow: true }, 15000);
+      targetId = r.targetId;
+    } finally {
+      browser.close();
+    }
+    const list = await (await fetch(this.endpoint + '/json/list')).json();
+    const target = list.find((x) => x.id === targetId);
+    if (!target) throw new Error('新建独立窗口失败：找不到 target');
+    const cdp = new CDP(target.webSocketDebuggerUrl);
+    await cdp.connect(15000);
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
     this.pages.push(cdp);
     return { cdp, target };
   }

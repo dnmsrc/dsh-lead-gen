@@ -8,8 +8,11 @@
  *   3. 抓取类工具的入参 → 命令行参数映射（buildFetchArgs / buildBatchArgs）
  *   4. 抓取类工具缺参时必须直接拒绝，不能悄悄启动浏览器
  */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { apply } from '../lib/index.js';
-import { buildFetchArgs, buildBatchArgs, parseJsonTail } from '../lib/tools.js';
+import { buildFetchArgs, buildBatchArgs, buildFindArgs, parseJsonTail } from '../lib/tools.js';
 
 const fails = [];
 const ok = (m) => console.log('  OK   ' + m);
@@ -22,8 +25,8 @@ console.log('[selftest-tools] 插件工具契约自检');
 const registered = [];
 apply({ tools: { register: (t) => registered.push(t) } });
 const names = registered.map((t) => t.name);
-const want = ['lead_gen_status', 'lead_gen_classify', 'lead_gen_fetch', 'lead_gen_batch'];
-check(registered.length === 4, '注册 4 个工具（实际 ' + registered.length + '）');
+const want = ['lead_gen_status', 'lead_gen_classify', 'lead_gen_fetch', 'lead_gen_batch', 'lead_gen_goals', 'lead_gen_find'];
+check(registered.length === 6, '注册 6 个工具（实际 ' + registered.length + '）');
 for (const n of want) check(names.includes(n), '含工具 ' + n);
 for (const t of registered) {
   const good = t.name && t.description && t.parameters && t.output && t.output.schema && typeof t.execute === 'function';
@@ -77,6 +80,34 @@ check(be.ok === false && be.stage === 'input', 'lead_gen_batch 空输入直接�
 const tail = parseJsonTail('[douyin] log line\n{\n  "ok": true,\n  "n": 1\n}');
 check(tail && tail.ok === true && tail.n === 1, 'parseJsonTail 能从日志混合输出里取出结果 JSON');
 check(parseJsonTail('no json here') === null, 'parseJsonTail 无 JSON 时返回 null');
+
+// 6. 目标工具：真实读写（临时工作区），以及 find 的参数映射
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'leadgen-goals-'));
+try {
+  const goals = registered.find((t) => t.name === 'lead_gen_goals');
+  const exec = { agent: { session: { id: 'session-selftest', header: { cwd: tmp } } } };
+  const g1 = JSON.parse(await goals.execute({ action: 'add', text: '土木转行学编程的年轻人' }, exec));
+  check(g1.ok && g1.goals.length === 1, 'lead_gen_goals add 添加第一个目标');
+  const g2 = JSON.parse(await goals.execute({ action: 'add', text: '土木转行做自媒体' }, exec));
+  check(g2.goals.length === 2, '目标可以多个（现在 ' + g2.goals.length + ' 个）');
+  const g3 = JSON.parse(await goals.execute({ action: 'update', id: g2.goals[1].id, text: '土木转行做内容' }, exec));
+  check(g3.goals[1].text === '土木转行做内容', '目标可修改');
+  const g4 = JSON.parse(await goals.execute({ action: 'remove', id: g3.goals[0].id }, exec));
+  check(g4.goals.length === 1, '目标可删除');
+  const g5 = JSON.parse(await goals.execute({}, {}));
+  check(g5.ok === false, '缺少会话上下文时返回错误而不是抛异常');
+  const fa = buildFindArgs({ keywords: ['土木转行'], pages: 80, minCmt: 5 }, g4.goals);
+  check(fa[0] === '--goals-json' && JSON.parse(fa[1])[0].text === '土木转行做内容', 'buildFindArgs 把目标传给 Fn1');
+  check(fa.includes('--keywords') && fa[fa.indexOf('--keywords') + 1] === '土木转行', 'buildFindArgs 传关键词');
+  check(fa.includes('--pages') && fa.includes('--min-cmt'), 'buildFindArgs 透传 pages / minCmt');
+  check(fa[fa.indexOf('--idea') + 1] === '土木转行做内容', 'buildFindArgs 用目标文本作 idea');
+  const ft = registered.find((t) => t.name === 'lead_gen_find');
+  const empty = fs.mkdtempSync(path.join(tmp, 'empty-'));
+  const fe = JSON.parse(await ft.execute({}, { agent: { session: { id: 'session-selftest', header: { cwd: empty } } } }));
+  check(fe.ok === false && fe.stage === 'input', 'lead_gen_find 没有目标时直接拒绝（不启动浏览器）');
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
 
 console.log(fails.length ? '\n[selftest-tools] 失败 ' + fails.length + ' 项' : '\n[selftest-tools] 全部通过（' + (registered.length + 20) + ' 项）');
 process.exitCode = fails.length ? 1 : 0;

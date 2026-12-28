@@ -1,5 +1,288 @@
 # 更新记录
 
+## 0.6.0 — 2026-12-28
+
+本次目标：专门页面管理、可以多个、可增删改；全流程新增「目标录入」节点，点击跳转。
+
+### 新增
+
+- **「本次目标」页面**（`获客 → 本次目标`）：目标清单 + 录入 + 编辑 + 删除；底部「共用规则」说明。
+- **目标可以多个**：存储从单字符串 `meta.target` 迁到 `goals.json`（`{ goals: [{ id, text, createdAt, updatedAt }] }`），
+  旧会话首次读取自动迁移成第一条目标（只迁一次）。
+- **全流程「目标录入」节点**：原「目标 / 链接」节点改为「目标录入 · 多个目标 · 点击打开」，
+  点击（或键盘 Enter / 空格）跳到本次目标页；节点副标题显示「N 个目标 · 点击打开」。
+- **API**：`GET /api/leadgen/goals`、`POST /api/leadgen/goals`（action = add / update / remove）；
+  `GET /api/leadgen/meta` 同时返回 goals；`POST /meta` 传 `target` 兼容为设置第一条目标。
+- **插件工具**：`lead_gen_goals`（list / add / update / remove，按会话读写）、
+  `lead_gen_find`（按 `goalIds` 调用 Fn1，覆盖多个目标；目标相似合并、不同分开由调用方理解后决定）。
+  注册工具数 4 → 6。
+- **Fn1 记录目标**：`find.mjs --goals-json` / `lead_gen_find` 把覆盖的目标写进 `find/<批次>.json` 的 `goals`，
+  抓取结果页 Fn1 面板显示「目标（N）：…」。
+- **规则只有一套**：目标不携带任何规则字段；判断标准 / 评级 / 话术仍是会话级单一版本指针。
+- `scripts/selftest-goals.mjs`（`npm run selftest:goals`）：增删改、拒绝空 / 重复 / 超长、
+  旧会话迁移只做一次、flow-status 的「N 个目标」、工具契约、API 与 Fn1 记录目标。
+
+### 验证
+
+- `node --check` 全部改动文件通过
+- `npm run selftest:goals` 22 项全过；`selftest:tools` 26 项、`selftest:flow` 16 项、`selfcheck` 全过
+- archify `finalize workflow` 四道闸门全过（0 诊断，证据在 `.archify/review-goals/`）；
+  `npm run build:flow` 15 节点 / 36 连线；SVG 节点已为「目标录入」
+
+## 0.5.3 — 2026-12-27
+
+全流程页的五处纠正：箭头方向、审核闸门停下来等人、右上角审核开关、文案跟着状态走、页面不再滚动。
+
+### 修复
+
+- **运营人与视频筛选的箭头反了**：`e-review-you`（视频筛选 → 你）改为 `e-you-review`
+  （你 → 视频筛选，标注「保留 / 剔除候选」），`user-flow.json` 走 `fromSide/toSide=left`、
+  `route=return-left`，重渲染后从左侧轨道进入视频筛选。
+- **审核开着却没停下来等人**：`lib/flow-status.js` 重写闸门语义——
+  审核开 → 节点 `pending`「等待你审核 N 条」，下游节点一律 `idle`，流程停在该节点；
+  只有人给出的完整结论（`applied.reviewedBy` 不是 `agent/ai/…`）才算通过，AI 代审不算。
+  闸门关闭 → 节点 `off`（隐藏），下游按产物推进。
+- **候选视频清单已通过仍写「待你审核」**：源图里候选清单的副标题从「待你审核」改成中性的
+  「Fn1 筛出的视频」；页面按状态写「N 条 · 待审核 / N 条 · 已通过 / N 条」，
+  进入审批节点的连线文案也跟着变（待你审核 / 已通过…）。
+- **最外层容器出现滚动条**：`.lgd-flow` 改为占满标签页剩余高度（`flex:1;min-height:0`），
+  画布区用容器查询按可用宽高双向适配舞台，`.lg-body.is-flow` 关闭滚动；
+  流程图 viewBox 从 776 裁到实际内容高度 668，三个闸门全关时再收成 580。
+  实测 1440×900 / 1280×720 / 1024×768 三档：文档与外壳的 `scrollHeight == clientHeight`。
+- **获客页仍显示聊天输入框**：获客视图挂载时隐藏 DSH 的 `[data-composer-seat]`
+  （`:root:has(.lg-shell[data-plugin="dsh-lead-gen"])`），视图卸载即恢复。
+
+### 新增
+
+- **右上角审核开关**（视频筛选 / 评论复核 / 话术审核）：复用 `POST /api/leadgen/flow/toggle`，
+  状态来自 `GET /api/leadgen/flow-status` 新增的 `gates`。关闭某个审核节点时，该节点与它的连线隐藏，
+  `candidates→fetch`、`xlsx→leads`、`leads→reply` 三条绕行线（`build-flow.mjs` 按节点卡片实时计算）
+  重新接上；三个全关时审批泳道整条收起。
+- 开关同时写技能侧 `skills/douyin-comments/profiles/review.json`：开 = `manual`，关 = `ai`；
+  `bin/review.mjs apply` 在 `manual/both` 下拒绝 `reviewedBy=agent` 的结论（需用户确认后记 `user`）。
+  默认配置改为 `manual`，与页面默认「审核开」一致。
+- `scripts/selftest-flow.mjs` + `npm run selftest:flow`：闸门规则、人工结论判定、`apply` 拒绝 agent、
+  SVG 绕行线/文案/箭头方向/viewBox。`selfcheck` 增加绕行线、文案、箭头、隐藏输入框的结构检查。
+
+### 验证
+
+- `node --check lib/client.js lib/api.js lib/flow-status.js`、`skills/douyin-comments/bin/review.mjs` 通过
+- `npm run selfcheck`、`selftest:tools`（24 项）、`selftest:skill`、`selftest:rating` 全过
+- `npm run selftest:flow` 16 项全过
+- archify `finalize workflow` 四道闸门全过（0 诊断）；`npm run build:flow` 15 节点 / 15 连线 + 3 条绕行线
+- 无头浏览器：用真实 `LG_CSS` + 真实 SVG + 从 `client.js` 原样抽出的 `flow-dom` 块，
+  三档视口 × 闸门全开/全关/混合 × 深浅主题：无滚动条、输入框隐藏、节点与绕行线切换正确；
+  截图见 `docs/screenshots/flow-diagram.png`、`flow-diagram-dark.png`
+
+## 0.5.2 — 2026-12-27
+
+全流程页重做为**用户视角**流程图：五条模块泳道 + 真实状态染色 + 可缩放拖拽画布。
+
+### 变更
+
+- **换图**：源图从技术视角的 `业务操作流程图.html`（16 节点 / 7 类别 / 5 阶段）换成用户视角的
+  `docs/diagrams/用户流程节点图.html`（由 `docs/diagrams/user-flow.json` 经 archify workflow 生成，
+  15 节点）。五条泳道即五个模块：实体 / 输入 / 动作 / 输出 / 审批；预检、游标、产物自检、设置页入口等
+  技术细节不再上图。
+- **动作单独成道**：找视频、抓评论并分类、回复并同步原先挂在「实体」泳道，现在归到新增的
+  「动作」泳道；「实体」只留你（运营人）和 AI 助手两个角色，蓝色也只属于它们。
+  `selfcheck` 增加泳道归属检查，防止这几步再被挪回实体。
+- **画布比例自适应**：舞台宽高比跟随图的 `viewBox`（`--lgd-ar`），高度上限 84vh / 840px，
+  换图后不再出现两侧大片留白。
+- **状态色**：新增 `lib/flow-status.js` + `GET /api/leadgen/flow-status`，从 meta / rules /
+  accounts / `产出/_state` / 审核队列 / 登录与私信同步任务推导节点状态。六种状态
+  `entity / idle / done / pending / running / error` 对应蓝 / 灰 / 绿 / 黄 / 橙 / 红。
+- **动效**：连线改虚线并沿方向流动（`@keyframes lgdDash`），进行中 / 待审批 / 出错的卡片闪烁
+  （`@keyframes lgdBlink`）；`prefers-reduced-motion` 下全部关闭。
+- **画布交互**：滚轮以鼠标为中心缩放（40%–400%）、拖动平移、双击复位，右下角 `− / 百分比 / + / 适应`。
+- **图例重做**：画布下方固定一行图例（六种状态色 + 流转方向），不再用 archify 的类别图例。
+- `build-flow.mjs`：节点卡片的技术类别类名统一改成 `c-node`（避免 archify 深色类别配色盖掉状态色）；
+  背景矩形按实际 viewBox 取尺寸；`<svg>` 的宽高交给页面控制。
+- `selfcheck` 增加状态层检查：`c-node` 节点数、六种状态色变量、两段动画 keyframes。
+
+### 删除
+
+- 旧技术视角源图 `docs/diagrams/业务操作流程图.html` 不再参与构建（文件保留备查）。
+
+### 验证
+
+- `npm run build:flow`：64.6KB，节点 15 / 连线路径 30 段，浅色与深色状态变量各 6 条。
+- archify `finalize workflow` 四道闸门（validate / deliver / check / browser-check）全过。
+- 浅色、深色截图各一张（`docs/screenshots/flow-diagram.png`、`flow-diagram-dark.png`），五条泳道
+  01 实体 / 02 输入 / 03 动作 / 04 输出 / 05 审批齐全。
+- `npm run selfcheck` 全过；`node --check lib/client.js` / `lib/flow-status.js` / `lib/api.js` 通过。
+- `buildFlowStatus` 在真实产物上跑出的状态：目标/标准/登录/找视频/抓取/候选/Excel/线索池/视频筛选
+  全部 `done`，评论复核 `pending`（0/37），回复与话术审核 `idle`。
+- 无头浏览器渲染：浅色、深色、150% 缩放三种状态截图正常；图例与缩放条固定在画布下方。
+- 交互算法测试 7 项全 PASS（初始 viewBox、滚轮放大、鼠标锚点固定、滚轮缩小、拖拽平移、400% 上限、40% 下限）。
+
+## 0.5.1 — 2026-12-27
+
+全流程页改成 archify 业务操作流程图内联渲染（替换原手绘四张卡 + 箭头）。
+
+### 变更
+
+- **全流程页只放一张图**：`docs/diagrams/业务操作流程图.html` 的 SVG 直接注入 DOM，不再有 `FlowRail` / `StepCard` / `NodePanel` / `RoleCards` / 目标输入框 / 审核队列入口。
+- 新增 `scripts/build-flow.mjs`（`npm run build:flow`）：调 `@tt-a1i/archify-dsh` 的 `svg-bake.mjs` 抽出规范 `<svg>`、套 archify 样式并加 `.lgd-flow` 作用域前缀，产出 `lib/flow-diagram.svg`。
+- 新增 API `GET /api/leadgen/flow-svg`（`image/svg+xml`）；前端按 `useTone()` 给根节点写 `data-theme` 切深浅。
+- SVG 内含 16 个 `[data-node-id]` 与 33 条 `[data-edge-*]`，以及 `is-done` / `is-running` / `is-waiting` / `is-off` 状态类样式，留给下一轮接真实状态与点击。
+- `selfcheck` 增加 `lib/flow-diagram.svg` 存在性、节点数与双主题变量检查。
+
+### 删除
+
+- `lib/client.js` 里手绘流程的 `STEP_COPY` / `STEP_ORDER` / `ROLE_COPY` / `STATUS` / `ICON` / `NARROW_W`、`Legend` / `Arrow` / `StepCard` / `FlowRail` / `RoleCards` / `NodePanel` / `Switch` / `StatusPill`，以及对应 CSS。
+- `docs/screenshots/flow-overview.png`、`flow-narrow.png`、`flow-node-panel.png`、`flow-480.png`、`flow-done.png`（旧手绘版截图）。
+
+### 验证
+
+- `npm run build:flow`：69.7KB，节点 16 / 连线 33，浅色与深色主题变量各 35 条。
+- `npm run selfcheck` 全过；`node --check lib/client.js` 通过。
+- 探针实例真实打开会话：全流程页渲染 1105×975 的图，`data-theme=light`；把 body 底色改深后 `data-theme=dark`，图整体换深色。
+- 其余五个页签（抓取结果 / 判断标准 / 开场话术 / 线索池 / 账号与设置）无报错、表格正常。
+- 窄窗口：容器 579px 时 SVG 保持 680px 最小宽度并横向滚动，不缩成看不清。
+
+## 0.5.0 — 2026-12-27
+
+Fn1 / Fn2 真实产物接入 UI：新增「抓取结果」页签，流程节点状态与线索池按真实产物同步。
+
+### 新增
+
+- `lib/run-store.js`：读 `产出/_state` 下的 Fn1 候选与审核结论、Fn2 分类快照，汇总总览、评论明细、线索池；
+  `syncSession` 幂等写回流程节点状态与线索池
+- `classify.mjs` 额外写一份机器可读快照 `产出/_state/classify/<视频>.json`（与 xlsx「全量分类总表」同一份数据）
+- API：`GET /api/leadgen/runs`、`POST /api/leadgen/runs/sync`、`GET /api/leadgen/runs/comments`、`GET /api/leadgen/runs/candidates`
+- 前端新增「抓取结果」页签：Fn1 候选与审核结论、Fn2 每个视频的评论量 / 分类与评级分布 / 评论明细、线索池、「同步到会话」
+- 全流程页节点状态与线索池改为真实数据驱动
+
+### 修复
+
+- `resolveCwd` 增加会话索引（session_projcache）兜底：探针 / 多实例下也能解析到会话真实工作区
+- 展开评论时卡片占满整行，评论表在窄卡片里不再竖排
+
+### 验证
+
+- Fn1：关键词「土木转行」滚到 `has_more=0`，134 条候选；审核保留 4 条
+- Fn2：4 个视频共 468 条评论（一级 178 / 回复 290），需跟进 S+A 133 条，线索池 90 人
+- 探针实例页面真实点击：抓取结果 → 看全部 134 条 → 看评论 → 同步到会话 → 全流程 / 线索池
+
+## 0.4.4 — 2026-12-26
+
+设置页重做：账号卡片只显示「私信 / 回复」条数，加「打开浏览器」快捷入口，按平台分组。
+
+### 新增
+
+- `lib/account-browser.js`：`openAccountBrowser` / `closeAccountBrowser` / `browserState`，
+  打开已登录的抖音浏览器窗口并停在消息面板，窗口保持打开交给用户自己看
+- `POST /api/leadgen/accounts {action:"openBrowser"|"closeBrowser"}`；`GET /accounts` 返回 `browser` 状态
+- `imSummary` 增加 `fromThem` / `fromMe` / `total`：对方发来的私信条数、我发出的回复条数
+- 账号卡片「打开浏览器」按钮，打开中显示「打开中…」，已打开显示「窗口已打开」
+
+### 变更
+
+- 去掉会话列表与对话气泡，卡片只留「私信 N 条 / 回复 N 条」
+- 设置页去掉大渐变横幅与粉色面板，账号卡片改横向行式；按平台分组（`PLATFORMS`），
+  平台或账号变多时自动换行/分列，正常窗口宽度下不出现滚动条
+- 私信同步与快捷窗口共用浏览器档案：同步前先关掉快捷窗口；同步进行中不允许再开窗口
+
+## 0.4.3 — 2026-12-26
+
+「抖音账号」卡片里增加私信与回复查看，并精简设置页文案。
+
+### 新增
+
+- `lib/account-im.js`：打开抖音消息面板，读会话列表（昵称 / 最后一条 / 时间 / 未读）和每个会话最近 30 条消息，
+  区分「我发的」与「对方发的」，落盘到 `<会话>/accounts/im/<accountId>.json`
+- `POST /api/leadgen/accounts {action:"syncIm"|"cancelIm"}` 启动 / 停止同步，
+  `GET /api/leadgen/accounts/im?accountId=` 读完整私信（含消息）
+- `GET /api/leadgen/accounts` 每个账号附带 `im` 摘要（会话数 / 未读数 / 最近同步时间 / 最近一条）
+- 账号卡片下新增私信区：会话列表可点开看对话气泡，自己发的靠右绿色、对方靠左灰色，视频分享标 `[视频]`
+- `parseImTime`：把「昨天 17:29 / 周三 / 12/18」解析成时间，用于排序与展示
+
+### 精简
+
+- 删掉「登录态存在本机的浏览器档案里，不进远程仓库。」
+- 标题下说明从两行长句缩成一句；空列表、登录弹窗文案同步缩短
+
+### 已知限制
+
+- 私信走浏览器 DOM 读取（接口是 protobuf），每个会话约 4 秒，单次最多 30 个会话
+- 只取当前可见的最近 30 条，更早历史需要在抖音里往上滚动再同步
+- 未读数取会话项上的红点数字；点开会话后抖音会清零，所以同步后通常显示 0
+
+### 验证
+
+- `node --check lib/{account-im,api,client}.js` 通过
+- 真实账号同步 2 个会话（陈欧、亿万少女的梦）：15 / 12 条消息，方向（我 2 条、对方 13 条）与截图核对一致
+- 探针实例页面实测：账号卡片显示「私信 2 个会话 · 同步于 2026-12-26 13:38」，点开会话显示气泡
+
+## 0.4.2 — 2026-12-26
+
+「账号与设置」纠正为真实登录，并删掉用户无需配置的三组对接参数。
+
+### 变更
+
+- 点「添加账号」不再手工登记昵称，而是弹窗 + 打开真实浏览器窗口：用户在窗口里扫码，或切到「密码登录」输入账号密码；Host 检测到登录态后自动读昵称并登记，然后关闭浏览器
+- 登录窗口打开 `https://www.douyin.com/`；未登录时抖音自己弹出扫码 / 验证码 / 密码登录浮层
+- 登录态存进与抓取共享的 profile（`skills/douyin-comments/.runtime/profile`），抓取时不再要求扫码
+- 账号按 `uid` 去重，字段 `{ id, uid, nickname, avatarUrl, douyinId, lastLoginAt }`，状态按 `lastLoginAt` 推导
+- 登录窗口加 `--no-proxy-server`：系统代理 127.0.0.1:7890 没开时，页面会 ERR_PROXY_CONNECTION_FAILED
+
+### 删除
+
+- `SETTINGS_SCHEMA` / `DEFAULT_SETTINGS` / `mergeSettings` / `settingsView`（`lib/store.js`）
+- `GET|POST /api/leadgen/settings`（`lib/api.js`）
+- 前端三组配置卡片、保存条、`drafts` 与掩码回填逻辑（`lib/client.js`），以及 `.lg-grid` / `.lg-f` / `.lg-set-bar` / `.lg-dirty` 样式
+- 旧的 `action=add`（手工登记）、`action=sync`（假同步）、`action=connect`（占位）
+
+### 新增
+
+- `lib/account-login.js`：启动登录窗口、轮询登录态、读账号信息、登记账号
+- `POST /api/leadgen/accounts {action:"login"|"cancel"}` 与 `GET /api/leadgen/accounts/login`（状态轮询）
+- `BrowserSession` 支持 `extraArgs`，登录窗口可以单独追加浏览器参数
+
+### 验证
+
+- `node --check lib/{store,api,client,account-login}.js` 与 `scripts/selfcheck.mjs` 通过
+- API：`GET /accounts` 返回空列表 + `login.idle`；`POST action=add` → 400 未知 action；`GET /settings` → 404；`POST action=cancel` → cancelled
+- 真实登录（临时实例 3658）：未登录 profile 打开抖音登录浮层（扫码/密码登录都在）；已登录 profile 8 秒登记「皮皮鲲」并关闭浏览器
+- CDP 实测页面：点「添加账号」→ 弹窗「正在打开浏览器…」→ 10 秒后顶部「已添加账号：皮皮鲲」、列表「皮皮鲲 · 已登录」；页面上已无「大模型服务 / 消息推送 / 抓取通道」
+
+## 0.4.1 — 2026-12-26
+
+去掉卡片 hover 的位移；「账号与设置」从占位改成真正可用的第三方对接配置面。
+
+### 新增
+
+- `lib/store.js` 的 `SETTINGS_SCHEMA`：大模型服务 / 消息推送 / 抓取通道三组共 9 个字段，
+  是前后端唯一的事实源 —— 前端按它渲染表单，后端按它做白名单与类型校验，加字段只改这一处
+- `GET|POST /api/leadgen/settings`：读回 schema 与配置；写入按字段合并，
+  未知字段 400、数字非法 400、缺 `settings` 400
+- 密钥掩码：读只露首尾各 4 位（`sk-t••••••abcd`）；写时收到掩码视为「没改过」，跳过不写盘，
+  所以前端不需要回填明文，也不会把掩码存成密码
+- 账号手工登记：`accounts` 新增 `action=add`，与 `sync` / `remove` 形成闭环；
+  状态由 `lastSync` 推导（待登录 / 已过期 / 有效）
+
+### 改进
+
+- 「账号与设置」页重做：顶部说明、账号卡片、三组配置卡片、底部保存条
+  （显示「N 项修改未保存」与上次保存时间），`secret` 字段用 placeholder 提示已保存值
+- `Switch` 组件支持 `onText` / `offText`，默认仍是「审核开 / 审核关」，审核开关行为不变
+- `.lg-body` 底部留白加大到 108px：原来内容会被聊天输入框压住
+
+### 修复
+
+- **卡片 hover 位移**：去掉 `.lg-card:hover` 的 `transform:translateY(-2px)`，只保留边框与阴影变化。
+  鼠标沿一排卡片横移时会反复「跳起—落下」，点击瞬间元素位置还在变，落点容易漂
+
+### 验证
+
+- `node --check lib/{client,api,store}.js` 通过；全库已无 `translateY`
+- API 端到端 11 项：缺 `settings` → 400；schema 3 组 9 字段；保存 3 项（`"15"` 落盘为 `number 15`）；
+  读回掩码；回传掩码 → `skipped` 且磁盘真值不变；未知字段 → 400；非法数字 → 400；账号增删闭环
+- CDP 实测：悬停卡片 `transform=none` 且 `:hover` 为真、阴影由 `1px 2px` 变 `4px 14px`；
+  改「模型名」→「1 项修改未保存」→ 保存 →「已保存 1 项」，请求体只含改动字段；
+  账号弹窗添加后列表出现「唐老师-账号A · 待登录」
+
 ## 0.4.0 — 2026-12-25
 
 按想法找视频（Fn 1）跑通，并且把「扫码一次就被踢下线」的根因修掉了。
