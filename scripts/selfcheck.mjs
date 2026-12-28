@@ -92,8 +92,12 @@ if (!fs.existsSync(flowSvg)) {
   const clientSrc = fs.readFileSync(path.join(ROOT, 'src/client.js'), 'utf8');
   clientSrc.includes('/* @flow-dom:start */') && clientSrc.includes('data-bypass-for=')
     ? ok('前端含闸门显隐/重连逻辑（flow-dom 块）') : bad('src/client.js 缺闸门显隐逻辑');
-  clientSrc.includes('[data-composer-seat]') && clientSrc.includes('.lg-body.is-flow{overflow:hidden}')
-    ? ok('获客页隐藏输入框、全流程页不滚动') : bad('获客页缺隐藏输入框 / 不滚动样式');
+  clientSrc.includes('[data-composer-seat]') && clientSrc.includes('.lg-body.is-flow,.lg-body.is-results{overflow:hidden}')
+    ? ok('获客页隐藏输入框、全流程/抓取结果页不滚动') : bad('获客页缺隐藏输入框 / 不滚动样式');
+  // 抓取结果页结构约束：左侧目标树是第一层目录；不再有顶部 hero / 指标卡 / 目标 Tabs
+  !clientSrc.includes('h(Tabs') && !clientSrc.includes('function Kpi(')
+    && clientSrc.includes('className: "lg-res-tree"') && clientSrc.includes('"目标 " + (i + 1) + " · "')
+    ? ok('抓取结果页：目标树为第一层、无 Tab / 指标卡 / 顶部卡片') : bad('抓取结果页结构约束未满足（目标树 / 无 Tab / 无指标卡）');
 
   // 本次目标：独立页面 + 全流程「目标录入」节点可点击跳转
   const goalSvg = svg.match(/<g id="node-goal"[\s\S]*?<\/g>/);

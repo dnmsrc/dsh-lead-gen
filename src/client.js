@@ -6,7 +6,7 @@
 import React from "react";
 import {
   ConfigProvider, theme as antdTheme,
-  Button, Table, Tabs, Tree, Card as AntCard, Input, Select, Segmented, Space, Drawer, Alert, Tooltip, Empty, Typography, Modal, Tag
+  Button, Table, Tree, Input, Select, Segmented, Space, Drawer, Alert, Tooltip, Empty, Typography, Modal, Tag
 } from "antd";
 import { CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, FileSearchOutlined, VideoCameraOutlined, CommentOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 
@@ -203,23 +203,14 @@ export function createPlugin(require) {
       // 获客页不显示聊天输入框（输入框在 DSH 的会话壳里，只在获客视图挂载时隐藏）
       ":root:has(.lg-shell[data-plugin=\"dsh-lead-gen\"]) [data-composer-seat]{display:none!important}",
       ".lg-body{flex:1;min-height:0;overflow:auto;padding:14px 16px 18px;display:flex;flex-direction:column;gap:14px}",
-      // 全流程页自己按可用高度排版，整页不滚动
-      ".lg-body.is-flow{overflow:hidden}",
+      // 全流程 / 抓取结果自己按可用高度排版，整页不滚动
+      ".lg-body.is-flow,.lg-body.is-results{overflow:hidden}",
 
       // 页面头部
       ".lg-hero{position:relative;display:flex;align-items:flex-start;gap:10px;padding:15px 17px;border-radius:14px;border:1px solid color-mix(in srgb,var(--lg-cyan) 22%,var(--lg-line));background:linear-gradient(115deg,color-mix(in srgb,var(--lg-cyan) 12%,var(--lg-card-bg)),var(--lg-card-bg) 62%);box-shadow:var(--lg-card-sh)}",
       ".lg-hero-dot{flex:none;width:9px;height:9px;margin-top:7px;border-radius:50%;background:var(--lg-cyan);box-shadow:0 0 0 4px color-mix(in srgb,var(--lg-cyan) 16%,transparent);animation:lgPulse 2s ease-in-out infinite}",
       ".lg-hero h1{margin:0;font-size:1.45rem;font-weight:680;letter-spacing:-.015em;line-height:1.25}",
       ".lg-hero p{margin:4px 0 0;font-size:.8125rem;line-height:1.6;color:var(--lg-muted);max-width:64ch}",
-
-      // 指标
-      ".lg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}",
-      ".lg-kpi{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:12px;border:1px solid var(--lg-line);background:var(--lg-card-bg);box-shadow:var(--lg-card-sh);min-width:0}",
-      ".lg-kpi-ic{flex:none;width:27px;height:27px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--t) 18%,transparent);color:var(--t);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 22%,transparent)}",
-      ".lg-kpi b{display:block;font-size:15px;line-height:19px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-      ".lg-kpi small{display:block;font-size:10.5px;line-height:14px;color:var(--lg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-
-
 
       // 状态胶囊 / 开关
       ".lg-pill{display:inline-flex;align-items:center;gap:4px;flex:none;min-width:max-content;padding:1px 7px 1px 5px;border-radius:999px;font-size:10px;line-height:15px;font-weight:600;white-space:nowrap;color:var(--t);background:color-mix(in srgb,var(--t) 13%,transparent);border:1px solid color-mix(in srgb,var(--t) 22%,transparent)}",
@@ -335,18 +326,34 @@ export function createPlugin(require) {
       ".lg-goal-m{margin-top:3px;font-size:11px;color:var(--lg-dim)}",
       ".lg-goal-act{display:flex;gap:6px;flex:none;align-items:center}",
 
-      // 抓取结果：左侧树形菜单 + 右侧内容区（antd Tree / Tabs / Table）
-      ".lg-res{display:flex;gap:14px;align-items:flex-start}",
-      ".lg-res-nav{width:268px;flex:none;position:sticky;top:0}",
-      ".lg-res-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}",
-      ".lg-res.is-narrow{flex-direction:column}",
-      ".lg-res.is-narrow .lg-res-nav{width:100%;position:static}",
-      ".lg-res-nav .ant-tree{background:transparent;font-size:12.5px}",
-      ".lg-res-nav .ant-tree .ant-tree-treenode{width:100%}",
-      ".lg-res-nav .ant-tree .ant-tree-node-content-wrapper{display:flex;flex:1;min-width:0;overflow:hidden}",
-      ".lg-res-nav .ant-tree .ant-tree-title{flex:1;min-width:0}",
-      ".lg-res .ant-tabs-nav{margin-bottom:8px}",
+      // 抓取结果：左侧目标树（目标 → Fn1 / Fn2）+ 右侧内容区。
+      // 整块固定为可用高度，外层不出现滚动条；滚动只发生在左侧树与表格内部
+      ".lg-body.is-results{padding:12px 16px}",
+      ".lg-res{display:flex;gap:14px;align-items:stretch;flex:1;min-height:0;min-width:0;overflow:hidden}",
+      ".lg-res-nav{width:268px;flex:none;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid var(--lg-line);border-radius:12px;background:var(--lg-card-bg);box-shadow:var(--lg-card-sh);overflow:hidden}",
+      ".lg-res-tree{flex:1;min-height:0;overflow:auto;padding:8px 6px}",
+      ".lg-res-tree .ant-tree{background:transparent;font-size:12.5px}",
+      ".lg-res-tree .ant-tree .ant-tree-treenode{width:100%}",
+      ".lg-res-tree .ant-tree .ant-tree-node-content-wrapper{display:flex;flex:1;min-width:0;overflow:hidden}",
+      ".lg-res-tree .ant-tree .ant-tree-title{flex:1;min-width:0}",
+      ".lg-tree-t{display:inline-flex;align-items:center;gap:6px;width:100%;min-width:0}",
+      ".lg-tree-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".lg-res-foot{flex:none;padding:8px;border-top:1px solid var(--lg-line);display:flex;flex-direction:column;gap:6px}",
+      ".lg-res-foot .lg-note{padding:6px 9px;font-size:11.5px}",
+      ".lg-res-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}",
+      ".lg-res-hd{flex:none;min-width:0}",
+      ".lg-res-hd h2{margin:0;font-size:15px;font-weight:650;line-height:1.45;word-break:break-word}",
+      ".lg-res-sub{margin-top:2px;font-size:12px;line-height:1.5;color:var(--lg-muted);word-break:break-all}",
+      ".lg-res-kw{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px}",
+      ".lg-res-table{flex:1;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:10px}",
+      ".lg-res-filter{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px}",
       ".lg-res .ant-table-wrapper .ant-table{background:transparent}",
+      ".lg-res .ant-table-tbody td{white-space:nowrap}",
+      ".lg-res .ant-tag{white-space:nowrap}",
+      ".lg-res .ant-table-pagination{margin:8px 0 0!important}",
+      ".lg-res .lg-tbl-empty .ant-table-body{overflow-x:hidden!important}",
+      ".lg-res.is-narrow{flex-direction:column}",
+      ".lg-res.is-narrow .lg-res-nav{width:100%;flex:none;max-height:32vh}",
 
       "@keyframes lgPulse{0%,100%{opacity:1}50%{opacity:.45}}",
       "@media (prefers-reduced-motion:reduce){.lg-tab,.lg-btn,.lg-hero-dot,.lg-pill i{transition:none;animation:none}}"
@@ -416,14 +423,32 @@ export function createPlugin(require) {
       return [ref, w];
     }
 
-    function Kpi(props) {
-      return h("div", { className: "lg-kpi", style: { "--t": toneVar(props.tone) } },
-        h("span", { className: "lg-kpi-ic" }, props.icon),
-        h("div", { style: { minWidth: 0 } },
-          h("b", { className: "lg-mono" }, props.value),
-          h("small", null, props.label)
-        )
-      );
+    // 表格可用高度：量出容器高度，扣掉筛选行、表头、分页，剩下的给表格体内部滚动（外层不出现滚动条）
+    function useFillY(dep) {
+      var ys = React.useState(0); var y = ys[0]; var setY = ys[1];
+      var ref = React.useRef(null);
+      React.useEffect(function () {
+        var el = ref.current;
+        if (!el) return undefined;
+        function upd() {
+          var q = function (s) { return el.querySelector(s); };
+          var filt = q(".lg-res-filter");
+          var hd = q(".ant-table-header");
+          var pag = q(".ant-table-pagination");
+          var used = (filt ? filt.offsetHeight : 0) + (hd ? hd.offsetHeight : 39) + (pag ? pag.offsetHeight + 8 : 0) + 12;
+          var ny = Math.max(48, Math.floor(el.clientHeight - used));
+          setY(function (old) { return old === ny ? old : ny; });
+        }
+        upd();
+        if (typeof ResizeObserver === "function") {
+          var ro = new ResizeObserver(upd);
+          ro.observe(el);
+          return function () { ro.disconnect(); };
+        }
+        window.addEventListener("resize", upd);
+        return function () { window.removeEventListener("resize", upd); };
+      }, [dep]);
+      return [ref, y];
     }
     /* ── 全流程：archify 生成的用户视角流程图 + 画布交互 + 真实状态染色 ─────
        图来自 lib/flow-diagram.svg（build-flow.mjs 从 docs/diagrams/用户流程节点图.html 抽出）。
@@ -1245,9 +1270,11 @@ export function createPlugin(require) {
     }
     /* ── 抓取结果：Fn1 / Fn2 真实产物（产出/_state 下的机器数据）───────────
        2026-12-28 改版（UI 框架：Ant Design 6）：
-         · 左侧树形菜单：Fn1 / Fn2 各自是一级菜单，下面是各目标；右侧只显示当前选中的那一个模块；
-         · 右侧用 Tabs 区分不同目标，列表是带分页 / 每页条数 / 跳页 / 排序 / 搜索的表格；
-         · Fn1 与 Fn2 不再同屏；线索池不在这里展示（去「线索池」页）。
+         · 左侧树形菜单以「目标」为第一层目录，每个目标下挂 Fn1（找视频）/ Fn2（抓评论）；
+         · 右侧只显示当前选中的那一个节点，不再有 Tab、顶部卡片与指标卡；
+         · 整块固定为可用高度，外层不滚动，滚动只发生在左侧树和表格内部；
+         · 列表带筛选 / 搜索 / 排序 / 分页（每页条数 / 跳页）；
+         · 线索池不在这里展示（去「线索池」页）。
        数字全部来自文件，不在这里编造。 */
     var GRADE_TONE = { S: "violet", A: "cyan", B: "emerald", C: "slate", X: "rose" };
     var CAT_TONE = { A: "rose", B: "amber", C: "slate", D: "violet", E: "slate" };
@@ -1319,6 +1346,7 @@ export function createPlugin(require) {
     // ── Fn1：一个目标的候选表（带筛选 / 搜索 / 分页）──────────────────────────
     function Fn1Table(props) {
       var run = props.run;
+      var fy = useFillY(run && (run.goalId || run.stamp));
       var ss = React.useState("all"); var status = ss[0]; var setStatus = ss[1];
       var qs = React.useState(""); var q = qs[0]; var setQ = qs[1];
       var ps = React.useState(1); var page = ps[0]; var setPage = ps[1];
@@ -1342,26 +1370,26 @@ export function createPlugin(require) {
       var maxPage = Math.max(1, Math.ceil(rows.length / pageSize));
       var curPage = Math.min(page, maxPage);
       var columns = [
-        { title: "#", dataIndex: "i", width: 44, fixed: "left" },
-        { title: "标题", dataIndex: "desc", width: 222, ellipsis: true, render: function (t, r) {
+        { title: "#", dataIndex: "i", width: 40, fixed: "left" },
+        { title: "标题", dataIndex: "desc", width: 206, ellipsis: true, render: function (t, r) {
             return h("a", { href: r.url, target: "_blank", rel: "noreferrer", title: String(t || ""), style: { color: "var(--lg-text)" } }, String(t || ""));
           } },
-        { title: "作者", dataIndex: "author", width: 92, ellipsis: true, render: function (t) { return t || "-"; } },
-        { title: "评论", dataIndex: "cmt", width: 58, align: "right", sorter: function (a, b) { return (a.cmt || 0) - (b.cmt || 0); }, render: function (n) { return h("span", { className: "lg-mono" }, String(n || 0)); } },
-        { title: "点赞", dataIndex: "digg", width: 58, align: "right", sorter: function (a, b) { return (a.digg || 0) - (b.digg || 0); }, render: function (n) { return h("span", { className: "lg-mono" }, String(n || 0)); } },
-        { title: "发布时间", dataIndex: "ct", width: 90, sorter: function (a, b) { return (a.ct || 0) - (b.ct || 0); }, render: function (t) { return h("span", { className: "lg-mono" }, fmtDate(t)); } },
-        { title: "命中关键词", dataIndex: "kw", width: 108, ellipsis: true, render: function (t) { return t ? h(Tag, { color: "cyan", style: { margin: 0 } }, t) : "-"; } },
-        { title: "审核", dataIndex: "verdict", width: 76, render: function (v) {
+        { title: "作者", dataIndex: "author", width: 82, ellipsis: true, render: function (t) { return t || "-"; } },
+        { title: "评论", dataIndex: "cmt", width: 62, align: "right", sorter: function (a, b) { return (a.cmt || 0) - (b.cmt || 0); }, render: function (n) { return h("span", { className: "lg-mono" }, String(n || 0)); } },
+        { title: "点赞", dataIndex: "digg", width: 72, align: "right", sorter: function (a, b) { return (a.digg || 0) - (b.digg || 0); }, render: function (n) { return h("span", { className: "lg-mono" }, String(n || 0)); } },
+        { title: "发布时间", dataIndex: "ct", width: 92, sorter: function (a, b) { return (a.ct || 0) - (b.ct || 0); }, render: function (t) { return h("span", { className: "lg-mono" }, fmtDate(t)); } },
+        { title: "命中关键词", dataIndex: "kw", width: 102, ellipsis: true, render: function (t) { return t ? h(Tag, { color: "cyan", style: { margin: 0 } }, t) : "-"; } },
+        { title: "审核", dataIndex: "verdict", width: 70, render: function (v) {
             if (!v) return h(Tag, { color: "default", style: { margin: 0 } }, "未审");
             var tag = h(Tag, { color: v.keep ? "success" : "default", style: { margin: 0 } }, v.keep ? "保留" : "排除");
             return v.why ? h(Tooltip, { title: String(v.why) }, tag) : tag;
           } },
-        { title: "操作", key: "op", width: 56, render: function (t, r) {
+        { title: "操作", key: "op", width: 62, render: function (t, r) {
             return h(Button, { size: "small", href: r.url, target: "_blank", rel: "noreferrer" }, "抖音");
           } }
       ];
-      return h("div", { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-        h("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" } },
+      return h("div", { ref: fy[0], className: "lg-res-table" },
+        h("div", { className: "lg-res-filter" },
           h(Segmented, {
             value: status, onChange: function (v) { setStatus(v); setPage(1); },
             options: [
@@ -1378,7 +1406,7 @@ export function createPlugin(require) {
           })
         ),
         h(Table, {
-          rowKey: "i", size: "small", columns: columns, dataSource: rows, scroll: { x: 802 },
+          rowKey: "i", size: "small", columns: columns, dataSource: rows, className: rows.length ? "" : "lg-tbl-empty", scroll: { x: 788, y: fy[1] || undefined },
           pagination: {
             current: curPage, pageSize: pageSize, total: rows.length,
             showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showQuickJumper: true,
@@ -1392,77 +1420,29 @@ export function createPlugin(require) {
       );
     }
 
+    // 右侧只放当前选中的那一块：没有 Tab、没有外层滚动，信息都来自左侧目标树选中的节点
     function Fn1Pane(props) {
-      var runs = props.runs || [];
-      var goalKey = props.goalKey || "";
-      var active = runs.filter(function (r) { return (r.goalId || r.stamp) === goalKey; })[0] || null;
-      var tabItems = runs.map(function (r, i) {
-        return {
-          key: (r.goalId || r.stamp),
-          label: h("span", null, "目标 " + (i + 1) + " · " + shortText(r.goalText || r.idea, 16) + " ", h("span", { className: "lg-muted lg-mono" }, "(" + (r.total || 0) + ")"))
-        };
-      });
+      var active = props.run || null;
+      if (!active) return h("div", { className: "lg-res-main" }, h(Empty, { description: "没有找到这个目标的本批结果" }));
       return h("div", { className: "lg-res-main" },
-        h("div", { className: "lg-sect" },
-          h("h2", null, "Fn1 · 按想法找视频"),
-          h("em", null, "只展示 Fn1；关键词是否到底、候选是否保留都在这里看"),
-          h("span", { style: { flex: "1" } }),
-          h("span", { className: "lg-muted lg-mono" }, props.stamp || "")
-        ),
-        h(Tabs, {
-          activeKey: active ? (active.goalId || active.stamp) : undefined, size: "small", items: tabItems,
-          onChange: function (k) { props.onSelect("fn1:" + k); }
-        }),
-        !active ? h(Empty, { description: "没有找到这个目标的本批结果" }) :
-          h("div", { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-            h(AntCard, { size: "small", style: { borderColor: "var(--lg-line)", background: "var(--lg-card-bg)" }, styles: { body: { padding: "10px 12px" } } },
-              h("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } },
-                h("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 18px", fontSize: "12.5px", color: "var(--lg-muted)" } },
-                  h("span", null, "目标：", h("b", { style: { color: "var(--lg-text)" } }, active.goalText || active.idea || "（未写）")),
-                  h("span", null, "候选 " + (active.total || 0) + " 条 → 审核保留 " + ((active.review && active.review.kept) || 0) + " 条"),
-                  active.review && active.review.mode ? h("span", null, "审核方式：" + active.review.mode) : null,
-                  h("span", null, "开始 " + fmtTime(active.startedAt) + " · 耗时 " + Math.round((active.durationMs || 0) / 1000) + " 秒")
-                ),
-                h("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" } },
-                  h("span", { style: { fontSize: "12px", color: "var(--lg-muted)" } }, "关键词（条数 / 是否到底）："),
-                  h(KeywordChips, { keywordLog: active.keywordLog })
-                ),
-                active.complete ? null : h(Alert, {
-                  type: "warning", showIcon: true, message: "本目标不是全量",
-                  description: "有 " + keywordIssues(active).length + " 个关键词未到底或失败，下表只是已抓到的候选；请以浏览器里关键词的实际结果数为准。"
-                })
-              )
-            ),
-            h(Fn1Table, { run: active })
+        h("div", { className: "lg-res-hd" },
+          h("h2", null, active.goalText || active.idea || "（未写）"),
+          h("div", { className: "lg-res-sub" },
+            "Fn1 · 按想法找视频 · 候选 " + (active.total || 0) + " 条 → 审核保留 " + ((active.review && active.review.kept) || 0) + " 条"
+            + (active.review && active.review.mode ? " · 审核方式：" + active.review.mode : "")
+            + " · 开始 " + fmtTime(active.startedAt) + " · 耗时 " + Math.round((active.durationMs || 0) / 1000) + " 秒"
+            + (props.stamp ? " · 批次 " + props.stamp : "")
           )
-      );
-    }
-
-    function Fn1Overview(props) {
-      var runs = props.runs || [];
-      return h("div", { className: "lg-res-main" },
-        h("div", { className: "lg-sect" },
-          h("h2", null, "Fn1 · 找视频总览"),
-          h("em", null, "选一个目标查看候选表"),
-          h("span", { style: { flex: "1" } }),
-          h("span", { className: "lg-muted lg-mono" }, props.stamp || "")
         ),
-        h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(320px,100%),1fr))", gap: "10px" } },
-          runs.map(function (r, i) {
-            return h(AntCard, {
-              key: r.stamp + ":" + r.goalId, size: "small", hoverable: true,
-              style: { borderColor: "var(--lg-line)", background: "var(--lg-card-bg)" },
-              styles: { body: { padding: "10px 12px" } },
-              onClick: function () { props.onSelect("fn1:" + (r.goalId || r.stamp)); }
-            },
-              h("div", { style: { display: "flex", flexDirection: "column", gap: "6px" } },
-                h("div", { style: { fontWeight: 600, fontSize: "13px" } }, "目标 " + (i + 1) + " · " + shortText(r.goalText || r.idea, 28)),
-                h("div", { className: "lg-muted" }, "候选 " + (r.total || 0) + " 条 · 保留 " + ((r.review && r.review.kept) || 0) + " 条 · " + (r.complete ? "全量" : "非全量")),
-                h(KeywordChips, { keywordLog: r.keywordLog })
-              )
-            );
-          })
-        )
+        h("div", { className: "lg-res-kw" },
+          h("span", { style: { fontSize: "12px", color: "var(--lg-muted)" } }, "关键词（条数 / 是否到底）："),
+          h(KeywordChips, { keywordLog: active.keywordLog })
+        ),
+        active.complete ? null : h(Alert, {
+          style: { flex: "none" }, type: "warning", showIcon: true, message: "本目标不是全量",
+          description: "有 " + keywordIssues(active).length + " 个关键词未到底或失败，下表只是已抓到的候选；请以浏览器里关键词的实际结果数为准。"
+        }),
+        h(Fn1Table, { key: active.goalId || active.stamp, run: active })
       );
     }
 
@@ -1474,7 +1454,7 @@ export function createPlugin(require) {
       var groups = [];
       runs.forEach(function (r, i) {
         var list = videos.filter(function (v) { return map[String(v.awemeId)] === r.goalId; });
-        groups.push({ key: r.goalId || ("g" + i), goalId: r.goalId, goalText: r.goalText, videos: list });
+        groups.push({ key: r.goalId || r.stamp || ("g" + i), goalId: r.goalId, goalText: r.goalText, videos: list });
       });
       var other = videos.filter(function (v) { return !map[String(v.awemeId)]; });
       if (other.length) groups.push({ key: "__other", goalId: "", goalText: "未归属到 Fn1 目标", videos: other });
@@ -1503,6 +1483,7 @@ export function createPlugin(require) {
 
     function Fn2Table(props) {
       var videos = props.videos || [];
+      var fy = useFillY(props.groupKey);
       var columns = [
         { title: "标题", dataIndex: "title", width: 380, ellipsis: true, render: function (t, v) {
             return v.awemeId
@@ -1519,9 +1500,9 @@ export function createPlugin(require) {
             return h(Button, { size: "small", onClick: function () { props.onOpen(v); } }, "看评论");
           } }
       ];
-      return h("div", { style: { display: "flex", flexDirection: "column", gap: "10px" } },
+      return h("div", { ref: fy[0], className: "lg-res-table" },
         h(Table, {
-          rowKey: "folder", size: "small", columns: columns, dataSource: videos, scroll: { x: 1080 },
+          rowKey: "folder", size: "small", columns: columns, dataSource: videos, className: videos.length ? "" : "lg-tbl-empty", scroll: { x: 1080, y: fy[1] || undefined },
           pagination: {
             defaultPageSize: 20, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showQuickJumper: true,
             showTotal: function (t, r) { return "第 " + r[0] + "–" + r[1] + " 条 / 共 " + t + " 条"; }
@@ -1532,53 +1513,19 @@ export function createPlugin(require) {
     }
 
     function Fn2Pane(props) {
-      var groups = props.groups || [];
-      var active = groups.filter(function (g) { return g.key === props.groupKey; })[0] || null;
-      var tabItems = groups.map(function (g, i) {
-        return {
-          key: g.key,
-          label: h("span", null, "目标 " + (i + 1) + " · " + shortText(g.goalText, 16) + " ", h("span", { className: "lg-muted lg-mono" }, "(" + g.videos.length + ")"))
-        };
-      });
+      var active = props.group || null;
+      if (!active) return h("div", { className: "lg-res-main" }, h(Empty, { description: "没有 Fn2 结果" }));
+      var cmtN = active.videos.reduce(function (s, v) { return s + (v.total || 0); }, 0);
+      var actN = active.videos.reduce(function (s, v) { return s + (v.actionable || 0); }, 0);
       return h("div", { className: "lg-res-main" },
-        h("div", { className: "lg-sect" },
-          h("h2", null, "Fn2 · 抓评论并分类"),
-          h("em", null, "只展示 Fn2；每个视频一行，点「看评论」看明细"),
-          h("span", { style: { flex: "1" } }),
-          h(CountChips, { parts: props.gradeParts })
+        h("div", { className: "lg-res-hd" },
+          h("h2", null, active.goalText || "未归属到 Fn1 目标"),
+          h("div", { className: "lg-res-sub" },
+            "Fn2 · 抓评论并分类 · 已抓 " + active.videos.length + " 个视频 · 评论 " + cmtN + " 条 · 需跟进 " + actN + " 条 · 点「看评论」看明细"
+          )
         ),
-        h(Tabs, {
-          activeKey: active ? active.key : undefined, size: "small", items: tabItems,
-          onChange: function (k) { props.onSelect("fn2:" + k); }
-        }),
-        !active ? h(Empty, { description: "没有 Fn2 结果" }) : h(Fn2Table, { videos: active.videos, onOpen: props.onOpen })
-      );
-    }
-
-    function Fn2Overview(props) {
-      var groups = props.groups || [];
-      return h("div", { className: "lg-res-main" },
-        h("div", { className: "lg-sect" },
-          h("h2", null, "Fn2 · 抓评论总览"),
-          h("em", null, "选一个目标查看视频表"),
-          h("span", { style: { flex: "1" } }),
-          h(CountChips, { parts: props.gradeParts })
-        ),
-        h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(300px,100%),1fr))", gap: "10px" } },
-          groups.map(function (g, i) {
-            return h(AntCard, {
-              key: g.key, size: "small", hoverable: true,
-              style: { borderColor: "var(--lg-line)", background: "var(--lg-card-bg)" },
-              styles: { body: { padding: "10px 12px" } },
-              onClick: function () { props.onSelect("fn2:" + g.key); }
-            },
-              h("div", { style: { display: "flex", flexDirection: "column", gap: "6px" } },
-                h("div", { style: { fontWeight: 600, fontSize: "13px" } }, "目标 " + (i + 1) + " · " + shortText(g.goalText, 28)),
-                h("div", { className: "lg-muted" }, "已抓 " + g.videos.length + " 个视频 · 评论 " + g.videos.reduce(function (s, v) { return s + (v.total || 0); }, 0) + " 条 · 需跟进 " + g.videos.reduce(function (s, v) { return s + (v.actionable || 0); }, 0) + " 条")
-              )
-            );
-          })
-        )
+        h("div", { className: "lg-res-kw" }, h(CountChips, { parts: props.gradeParts })),
+        h(Fn2Table, { key: active.key, groupKey: active.key, videos: active.videos, onOpen: props.onOpen })
       );
     }
 
@@ -1586,19 +1533,22 @@ export function createPlugin(require) {
       var sid = props.sid;
       var g = useGet("/api/leadgen/runs", sid);
       var ms = React.useState(""); var msg = ms[0]; var setMsg = ms[1];
+      var bs = React.useState(false); var busy = bs[0]; var setBusy = bs[1];
       var cs = React.useState(null); var box = cs[0]; var setBox = cs[1];
       var ds = React.useState(null); var drawer = ds[0]; var setDrawer = ds[1];
       var ss = React.useState(null); var sel = ss[0]; var setSel = ss[1];
+      var es = React.useState(null); var expKeys = es[0]; var setExpKeys = es[1];
       var uw = useWidth(g.state.loading ? "loading" : "ready");
       var wrapRef = uw[0], W = uw[1];
       function sync() {
-        setMsg("");
+        setMsg(""); setBusy(true);
         apiPost("/api/leadgen/runs/sync", sid, {})
           .then(function (r) {
             setMsg("已同步：流程状态与线索池按真实产物重算（线索 " + (((r.leads || {}).count) || 0) + " 条）");
             g.reload(true);
           })
-          .catch(function (e) { setMsg("同步失败：" + String(e.message || e)); });
+          .catch(function (e) { setMsg("同步失败：" + String(e.message || e)); })
+          .then(function () { setBusy(false); });
       }
       function openComments(v) {
         setDrawer(v);
@@ -1619,75 +1569,77 @@ export function createPlugin(require) {
       var gradeParts = ["S", "A", "B", "C", "X"].map(function (k) {
         return { k: k, label: k + " " + (GRADE_TEXT[k] || ""), n: (totals.grades || {})[k] || 0, tone: GRADE_TONE[k] };
       });
-      // 默认选中：第一个有结果的目标（Fn1 优先，其次 Fn2）
-      var defKey = fn1Runs.length ? ("fn1:" + (fn1Runs[0].goalId || fn1Runs[0].stamp))
-        : (groups.length ? ("fn2:" + groups[0].key) : "fn1");
-      var curSel = sel || defKey;
-      var treeData = [
-        {
-          key: "fn1",
-          title: h("span", { style: { fontWeight: 600 } }, "Fn1 · 找视频" + (fn1Runs.length ? "（" + fn1Runs.length + " 个目标）" : "")),
-          children: fn1Runs.length
-            ? fn1Runs.map(function (r, i) {
-                return {
-                  key: "fn1:" + (r.goalId || r.stamp),
-                  title: h("span", { style: { display: "inline-flex", alignItems: "center", gap: "6px", width: "100%", minWidth: 0 } },
-                    h("span", { style: { flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, "目标 " + (i + 1) + " · " + shortText(r.goalText || r.idea, 12)),
-                    h("span", { className: "lg-muted lg-mono", style: { flex: "none" } }, String(r.total || 0)))
-                };
-              })
-            : [{ key: "fn1:__empty", disabled: true, title: h(Muted, null, "还没有 Fn1 结果") }]
-        },
-        {
-          key: "fn2",
-          title: h("span", { style: { fontWeight: 600 } }, "Fn2 · 抓评论" + (videos.length ? "（" + videos.length + " 条视频）" : "")),
-          children: groups.length
-            ? groups.map(function (g2, i) {
-                return {
-                  key: "fn2:" + g2.key,
-                  title: h("span", { style: { display: "inline-flex", alignItems: "center", gap: "6px", width: "100%", minWidth: 0 } },
-                    h("span", { style: { flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, "目标 " + (i + 1) + " · " + shortText(g2.goalText, 12)),
-                    h("span", { className: "lg-muted lg-mono", style: { flex: "none" } }, String(g2.videos.length)))
-                };
-              })
-            : [{ key: "fn2:__empty", disabled: true, title: h(Muted, null, "还没有 Fn2 结果") }]
-        }
-      ];
+      // 目标为第一层目录：每个目标下挂 Fn1（找视频）与 Fn2（抓评论），右侧只显示当前选中的节点
+      function nodeTitle(label, n) {
+        return h("span", { className: "lg-tree-t" },
+          h("span", { className: "lg-tree-n" }, label),
+          h("span", { className: "lg-muted lg-mono", style: { flex: "none" } }, String(n))
+        );
+      }
+      var goals = fn1Runs.map(function (r) {
+        var key = r.goalId || r.stamp;
+        var grp = groups.filter(function (x) { return x.key === key; })[0] || null;
+        return { key: key, goalText: r.goalText || r.idea || "", fn1: r, fn2: grp };
+      });
+      groups.forEach(function (g2) {
+        var hit = goals.filter(function (x) { return x.key === g2.key; })[0];
+        if (!hit) goals.push({ key: g2.key, goalText: g2.goalText || "未归属到 Fn1 目标", fn1: null, fn2: g2 });
+      });
+      function nodeOf(k) {
+        var key = k.slice(4);
+        var isFn1 = k.indexOf("fn1:") === 0;
+        return goals.filter(function (x) { return x.key === key && (isFn1 ? !!x.fn1 : !!x.fn2); })[0] || null;
+      }
+      var defKey = "";
+      goals.some(function (x) { if (x.fn1) { defKey = "fn1:" + x.key; return true; } return false; });
+      if (!defKey) goals.some(function (x) { if (x.fn2) { defKey = "fn2:" + x.key; return true; } return false; });
+      var curSel = (sel && nodeOf(sel)) ? sel : defKey;
+      var allKeys = goals.map(function (x) { return x.key; });
+      var treeData = goals.map(function (x, i) {
+        var kids = [];
+        if (x.fn1) kids.push({ key: "fn1:" + x.key, title: nodeTitle("Fn1 · 找视频", x.fn1.total || 0) });
+        if (x.fn2) kids.push({ key: "fn2:" + x.key, title: nodeTitle("Fn2 · 抓评论", x.fn2.videos.length) });
+        return {
+          key: x.key, isLeaf: false,
+          title: h("span", { className: "lg-tree-t", title: x.goalText },
+            h("span", { className: "lg-tree-n" }, "目标 " + (i + 1) + " · " + shortText(x.goalText || "（未写）", 12)),
+            h("span", { className: "lg-muted lg-mono", style: { flex: "none" } }, String(x.fn1 ? (x.fn1.total || 0) : x.fn2.videos.length))
+          ),
+          children: kids
+        };
+      });
       var pane = null;
-      if (curSel === "fn1") pane = h(Fn1Overview, { runs: fn1Runs, stamp: fn1 && fn1.stamp, onSelect: setSel });
-      else if (curSel.indexOf("fn1:") === 0) pane = h(Fn1Pane, { runs: fn1Runs, goalKey: curSel.slice(4), stamp: fn1 && fn1.stamp, onSelect: setSel });
-      else if (curSel === "fn2") pane = h(Fn2Overview, { groups: groups, gradeParts: gradeParts, onSelect: setSel });
-      else if (curSel.indexOf("fn2:") === 0) pane = h(Fn2Pane, { groups: groups, groupKey: curSel.slice(4), gradeParts: gradeParts, onSelect: setSel, onOpen: openComments });
-      if (!pane) pane = h(Empty, { description: "还没有 Fn1 / Fn2 的产物。跑一次（或让 agent 跑）再点「同步到会话」。" });
-      return h("div", { style: { display: "flex", flexDirection: "column", gap: "14px" } },
-        h("div", { className: "lg-hero" },
-          h("span", { className: "lg-hero-dot" }),
-          h("div", { style: { flex: "1" } },
-            h("h1", null, "抓取结果"),
-            h("p", null, "数字全部来自工作区「产出/_state」下的真实产物：Fn1 的候选与审核结论、Fn2 的评论分类结果。左侧选模块与目标，右侧只看当前这一块。")
+      var gKey = curSel ? curSel.slice(4) : "";
+      if (curSel && curSel.indexOf("fn1:") === 0) {
+        pane = h(Fn1Pane, { key: curSel, run: fn1Runs.filter(function (r) { return (r.goalId || r.stamp) === gKey; })[0], stamp: fn1 && fn1.stamp });
+      } else if (curSel && curSel.indexOf("fn2:") === 0) {
+        pane = h(Fn2Pane, { key: curSel, group: groups.filter(function (x) { return x.key === gKey; })[0], gradeParts: gradeParts, onOpen: openComments });
+      }
+      if (!pane) pane = h("div", { className: "lg-res-main" }, h(Empty, { description: "还没有 Fn1 / Fn2 的产物。跑一次（或让 agent 跑）再点「同步到会话」。" }));
+      return h("div", { ref: wrapRef, className: "lg-res" + (narrow ? " is-narrow" : "") },
+        h("div", { className: "lg-res-nav" },
+          h("div", { className: "lg-res-tree" },
+            goals.length ? h(Tree, {
+              treeData: treeData, blockNode: true, selectedKeys: curSel ? [curSel] : [],
+              expandedKeys: expKeys || allKeys,
+              onExpand: function (keys) { setExpKeys(keys); },
+              onSelect: function (keys, info) {
+                var k = info && info.node ? info.node.key : (keys && keys[0]);
+                if (!k) return;
+                if (k.indexOf("fn1:") === 0 || k.indexOf("fn2:") === 0) { setSel(k); return; }
+                // 目标节点本身不是结果页：点击它只是展开 / 收起
+                var cur = expKeys || allKeys;
+                var open = cur.indexOf(k) >= 0;
+                setExpKeys(open ? cur.filter(function (x) { return x !== k; }) : cur.concat([k]));
+              }
+            }) : h(Empty, { description: "还没有 Fn1 / Fn2 的产物", image: Empty.PRESENTED_IMAGE_SIMPLE })
           ),
-          h(Btn, { primary: true, onClick: sync, icon: h(ReloadOutlined) }, "同步到会话")
+          h("div", { className: "lg-res-foot" },
+            msg ? h("div", { className: "lg-note is-ok" }, msg) : null,
+            h(Button, { block: true, icon: h(ReloadOutlined), loading: busy, onClick: sync }, "同步到会话")
+          )
         ),
-        msg ? h("div", { className: "lg-note is-ok" }, msg) : null,
-        h("div", { className: "lg-kpis" },
-          h(Kpi, { label: "Fn1 候选视频", value: ((fn1 && fn1.total) || 0) + " 条", tone: "cyan", icon: "找" }),
-          h(Kpi, { label: "审核保留", value: ((fn1 && fn1.review && fn1.review.kept) || 0) + " 条", tone: "emerald", icon: "审" }),
-          h(Kpi, { label: "已抓视频", value: videos.length + " 个", tone: "violet", icon: "抓" }),
-          h(Kpi, { label: "评论总数", value: ((totals.comments) || 0) + " 条", tone: "slate", icon: "评" }),
-          h(Kpi, { label: "需跟进 S+A", value: ((totals.actionable) || 0) + " 条", tone: "amber", icon: "跟" })
-        ),
-        h("div", { ref: wrapRef, className: "lg-res" + (narrow ? " is-narrow" : "") },
-          h("div", { className: "lg-res-nav" },
-            h(AntCard, { size: "small", style: { borderColor: "var(--lg-line)", background: "var(--lg-card-bg)" }, styles: { body: { padding: "10px 8px" } } },
-              h("div", { style: { fontSize: "12px", fontWeight: 600, color: "var(--lg-muted)", padding: "0 6px 6px" } }, "抓取结果"),
-              h(Tree, {
-                treeData: treeData, defaultExpandAll: true, blockNode: true, selectedKeys: [curSel],
-                onSelect: function (keys) { if (keys && keys[0]) setSel(keys[0]); }
-              })
-            )
-          ),
-          pane
-        ),
+        pane,
         drawer ? h(Drawer, {
           open: !!drawer, onClose: function () { setDrawer(null); },
           width: "min(980px, 96vw)", title: shortText(drawer.title, 46),
@@ -1707,7 +1659,10 @@ export function createPlugin(require) {
       var sid = sessionOf(props);
       var tone = useTone();
       var Page = PAGE[active] || FlowPage;
+      // 关掉 antd 的点击波纹（wave）：它走 rc-util render → react-dom/client.createRoot，
+      // 而 DSH 共享的 react-dom/client 没有 createRoot，点 antd 按钮会抛 TypeError
       return h(ConfigProvider, {
+        wave: { disabled: true },
         theme: {
           algorithm: tone === "dark" ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
           token: {
@@ -1730,7 +1685,7 @@ export function createPlugin(require) {
             t.label
           );
         })),
-        h("div", { className: "lg-body" + (active === "flow" ? " is-flow" : "") },
+        h("div", { className: "lg-body" + (active === "flow" ? " is-flow" : "") + (active === "results" ? " is-results" : "") },
           sid ? h(Page, { sid: sid, onNav: setActive, tone: tone }) : h("div", { className: "lg-note is-err" }, "未识别到会话 ID，请刷新页面后重试。")
         )
       ));
