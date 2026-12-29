@@ -1,5 +1,13 @@
 # 更新记录
 
+## 0.7.10 — 2026-12-29
+
+接口响应统一解析：非 JSON 响应给出可读提示，不再只抛 JSON 解析异常。
+
+- **背景**：桌面端宿主进程早于插件更新启动时，新接口（如 `/api/leadgen/runs/approve`）尚未注册，宿主会返回纯文本 404 `not found`；前端原先直接 `r.json()`，于是报 `Unexpected token 'o', "not found" is not valid JSON`，看不出是「接口不存在」。
+- **改动**：`src/client.js` 新增 `readApiResponse(r)`，`apiGet` / `apiPost` 统一走它：先按文本读取再尝试解析 JSON；非 JSON 时抛出「接口返回异常（HTTP 404）（接口不存在：插件服务端代码还是旧版，重启一次 DSH 桌面端后再试）：not found」；JSON 但 `ok:false` 时仍抛出业务错误。
+- **测试**：`selfcheck` 增加断言（源码含 `readApiResponse` 且 bundle 已重建）；用模拟响应验证 404 纯文本、200 JSON、400 业务错误、200 非 JSON 四种情况。
+
 ## 0.7.9 — 2026-12-29
 
 抓取结果逐条审核 + 全流程「视频筛选」审核弹窗。

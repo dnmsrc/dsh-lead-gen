@@ -65,10 +65,23 @@ export function createPlugin(require) {
       return path + sep + "sessionId=" + encodeURIComponent(sid || "");
     }
 
-    function apiGet(path, sid) {
-      return fetch(withQuery(path, sid), { headers: { "cache-control": "no-cache" } }).then(function (r) {
-        return r.json().then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status)); return j; });
+    // 统一解析接口响应。宿主路由不存在时会回纯文本（如 404 "not found"），
+    // 直接 r.json() 只会抛出 "Unexpected token ... is not valid JSON" 这种看不懂的报错。
+    function readApiResponse(r) {
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+        if (!j || typeof j !== "object") {
+          var hint = r.status === 404 ? "（接口不存在：插件服务端代码还是旧版，重启一次 DSH 桌面端后再试）" : "";
+          throw new Error("接口返回异常（HTTP " + r.status + "）" + hint + "：" + String(t || "").replace(/\s+/g, " ").slice(0, 80));
+        }
+        if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+        return j;
       });
+    }
+
+    function apiGet(path, sid) {
+      return fetch(withQuery(path, sid), { headers: { "cache-control": "no-cache" } }).then(readApiResponse);
     }
 
     function apiPost(path, sid, body) {
@@ -76,9 +89,7 @@ export function createPlugin(require) {
         method: "POST",
         headers: { "content-type": "application/json", "cache-control": "no-cache" },
         body: JSON.stringify(body || {})
-      }).then(function (r) {
-        return r.json().then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status)); return j; });
-      });
+      }).then(readApiResponse);
     }
 
     function Card(props) {

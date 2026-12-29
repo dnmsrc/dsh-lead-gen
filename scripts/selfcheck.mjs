@@ -181,6 +181,10 @@ if (!fs.existsSync(flowSvg)) {
   const bundleTextDecoded = bundleText.replace(/\\u([0-9a-fA-F]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
   bundleTextDecoded.includes('审核不通过的理由') && bundleTextDecoded.includes('/runs/review') && bundleTextDecoded.includes('/runs/approve') && bundleTextDecoded.includes('前往审核')
     ? ok('客户端 bundle 已包含审核弹窗与流程弹窗') : bad('lib/client.js 未重新构建（缺审核弹窗）');
+  // 接口返回非 JSON（例如旧宿主 404 纯文本 "not found"）时给出可读提示，而不是 JSON 解析异常
+  clientSrc.includes('function readApiResponse(r)') && clientSrc.includes('重启一次 DSH 桌面端后再试')
+    && bundleTextDecoded.includes('接口返回异常（HTTP ') && bundleTextDecoded.includes('重启一次 DSH 桌面端后再试')
+    ? ok('接口响应统一解析：非 JSON 响应给出可读提示（含旧宿主 404 的引导）') : bad('readApiResponse 未接入或 bundle 未重建');
 }
 
 console.log(fails.length ? '\n[selfcheck] 失败 ' + fails.length + ' 项' : '\n[selfcheck] 全部通过');
