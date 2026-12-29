@@ -274,9 +274,9 @@ export function createPlugin(require) {
       ".lgd-zbtn:hover{background:var(--lg-hover);color:var(--lg-text)}",
       ".lgd-zval{min-width:44px;text-align:center;font-size:11.5px;color:var(--lg-muted);font-variant-numeric:tabular-nums}",
       ".lgd-zfit{font-size:11.5px}",
-      // 可点击跳转的节点：目标录入 → 本次目标；判断标准 → 判断标准；开场话术 → 开场话术；账号登录态 → 账号与设置
-      ".lgd-stage [data-node-id=\"goal\"],.lgd-stage [data-node-id=\"rules\"],.lgd-stage [data-node-id=\"talk\"],.lgd-stage [data-node-id=\"login\"]{cursor:pointer}",
-      ".lgd-stage [data-node-id=\"goal\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"rules\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"talk\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"login\"]:hover > rect:not(.c-mask){stroke-width:2.6px}",
+      // 可点击的节点：目标录入 → 本次目标；判断标准 → 判断标准；开场话术 → 开场话术；账号登录态 → 账号与设置；视频筛选 → 审核弹窗
+      ".lgd-stage [data-node-id=\"goal\"],.lgd-stage [data-node-id=\"rules\"],.lgd-stage [data-node-id=\"talk\"],.lgd-stage [data-node-id=\"login\"],.lgd-stage [data-node-id=\"reviewVideo\"]{cursor:pointer}",
+      ".lgd-stage [data-node-id=\"goal\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"rules\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"talk\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"login\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"reviewVideo\"]:hover > rect:not(.c-mask){stroke-width:2.6px}",
 
       // 本次目标页
       ".lg-goals{display:flex;flex-direction:column;gap:14px;max-width:980px;width:100%;margin:0 auto}",
@@ -543,7 +543,10 @@ export function createPlugin(require) {
         for (var j = 0; j < by.length; j++) by[j].style.display = on ? "none" : "";
         var info = nodes[g.node] || {};
         if (!on) { flowSetNodeSub(svg, g.node, ""); continue; }
-        flowSetNodeSub(svg, g.node, (info.status === "pending" || info.status === "done") ? info.note : "");
+        var sub = (info.status === "pending" || info.status === "done") ? info.note : "";
+        // 视频筛选节点可点击打开审核弹窗，副标题带「点击审核」提示
+        if (g.key === "video" && sub) sub += " · 点击审核";
+        flowSetNodeSub(svg, g.node, sub);
         flowSetEdgeLabel(svg, g.edge, info.status === "done" ? g.done : g.pending);
       }
       // 候选清单的文案跟着视频闸门走：已通过就说已通过，不再写"待你审核"
@@ -578,6 +581,7 @@ export function createPlugin(require) {
       var zoomPct = zs[0]; var setZoomPct = zs[1];
       var ts = React.useState("");
       var toggling = ts[0]; var setToggling = ts[1];
+      var gd = React.useState(null); var gateDlg = gd[0]; var setGateDlg = gd[1];
       var boxRef = React.useRef(null);
       var stageRef = React.useRef(null);
       var svgRef = React.useRef(null);
@@ -752,19 +756,39 @@ export function createPlugin(require) {
         dragRef.current = null;
         if (stageRef.current) stageRef.current.classList.remove("is-dragging");
         try { stageRef.current && stageRef.current.releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
-        // 可点击节点（目标录入 / 判断标准 / 开场话术 / 账号登录态）：点一下跳到对应页面（拖动过画布不算点击）
-        var nav = d.nodeId && FLOW_NODE_NAV[d.nodeId];
-        if (e.type === "pointerup" && !movedRef.current && nav && props.onNav) props.onNav(nav);
+        if (e.type !== "pointerup" || movedRef.current || !d.nodeId) return;
+        // 视频筛选：点一下弹出「通过审核 / 前往审核」；其余可点击节点跳到对应页面
+        if (d.nodeId === "reviewVideo") { setGateDlg({ busy: false, err: "" }); return; }
+        var nav = FLOW_NODE_NAV[d.nodeId];
+        if (nav && props.onNav) props.onNav(nav);
       }
       function onStageKeyDown(e) {
         if (e.key !== "Enter" && e.key !== " ") return;
         var t = e.target;
         var node = t && t.closest ? t.closest("[data-node-id]") : null;
-        var nav = node && FLOW_NODE_NAV[node.getAttribute("data-node-id")];
-        if (nav && props.onNav) {
-          e.preventDefault();
-          props.onNav(nav);
-        }
+        if (!node) return;
+        var id = node.getAttribute("data-node-id");
+        if (id === "reviewVideo") { e.preventDefault(); setGateDlg({ busy: false, err: "" }); return; }
+        var nav = FLOW_NODE_NAV[id];
+        if (nav && props.onNav) { e.preventDefault(); props.onNav(nav); }
+      }
+
+      // 「视频筛选」弹窗：前往审核（跳到抓取结果页逐条审）或通过审核（整批确认，默认通过的生效）
+      function closeGateDlg() { if (gateDlg && gateDlg.busy) return; setGateDlg(null); }
+      function approveGate() {
+        if (gateDlg && gateDlg.busy) return;
+        setGateDlg({ busy: true, err: "" });
+        apiPost("/api/leadgen/runs/approve", sid, {})
+          .then(function () {
+            setGateDlg(null);
+            return apiGet("/api/leadgen/flow-status", sid).then(function (d) { setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, note: "" }); });
+          })
+          .catch(function (e) { setGateDlg(function (o) { return o ? Object.assign({}, o, { busy: false, err: "通过审核失败：" + String(e.message || e) }) : o; }); });
+      }
+      function goReview() {
+        if (gateDlg && gateDlg.busy) return;
+        setGateDlg(null);
+        if (props.onNav) props.onNav("results");
       }
 
       function toggleGate(key) {
@@ -835,6 +859,23 @@ export function createPlugin(require) {
             h("button", { type: "button", className: "lgd-zbtn", title: "放大", onClick: function () { zoomBy(1.25); } }, "+"),
             h("button", { type: "button", className: "lgd-zbtn lgd-zfit", title: "适应窗口（也可双击画布）", onClick: resetView }, "适应")
           )
+        ),
+        h(Modal, {
+          open: !!gateDlg, title: "视频筛选", width: 480, maskClosable: false,
+          onCancel: closeGateDlg,
+          footer: gateDlg ? [
+            h(Button, { key: "cancel", disabled: !!gateDlg.busy, onClick: closeGateDlg }, "取消"),
+            h(Button, { key: "go", disabled: !!gateDlg.busy, onClick: goReview }, "前往审核"),
+            h(Button, { key: "ok", type: "primary", loading: !!gateDlg.busy, onClick: approveGate }, "通过审核")
+          ] : null
+        },
+          gateDlg ? h("div", { style: { display: "flex", flexDirection: "column", gap: "10px" } },
+            h("div", { style: { fontSize: "13px", lineHeight: 1.6 } },
+              (status.nodes.reviewVideo && status.nodes.reviewVideo.note) ? String(status.nodes.reviewVideo.note) : "等待你审核候选视频"),
+            h("div", { className: "lg-muted", style: { fontSize: "12px", lineHeight: 1.6 } },
+              "「通过审核」：未标记不通过的候选按默认通过处理，流程继续；「前往审核」：到「抓取结果」逐条审核（默认通过，不通过需填理由）。"),
+            gateDlg.err ? h("div", { className: "lg-note is-err" }, gateDlg.err) : null
+          ) : null
         )
       );
     }
@@ -1674,16 +1715,34 @@ export function createPlugin(require) {
       var qs = React.useState(""); var q = qs[0]; var setQ = qs[1];
       var ps = React.useState(1); var page = ps[0]; var setPage = ps[1];
       var zs = React.useState(20); var pageSize = zs[0]; var setPageSize = zs[1];
+      var rv = React.useState(null); var review = rv[0]; var setReview = rv[1];
+      // 打开审核弹窗：状态默认「通过」；已经审过的按上次结论回填
+      function openReview(r) {
+        var d = r.decision;
+        setReview({ row: r, keep: !(d && d.keep === false), why: (d && d.why) || "", err: "", busy: false });
+      }
+      function saveReview() {
+        var s = review;
+        if (!s || s.busy) return;
+        var keep = s.keep !== false;
+        var why = String(s.why || "").trim();
+        if (!keep && !why) { setReview(Object.assign({}, s, { err: "审核不通过时必须填写理由" })); return; }
+        setReview(Object.assign({}, s, { busy: true, err: "" }));
+        apiPost("/api/leadgen/runs/review", props.sid, { stamp: run.stamp, i: s.row.i, keep: keep, why: keep ? "" : why })
+          .then(function () { setReview(null); if (props.onChanged) props.onChanged(); })
+          .catch(function (e) {
+            setReview(function (o) { return o ? Object.assign({}, o, { busy: false, err: "保存失败：" + String(e.message || e) }) : o; });
+          });
+      }
       var all = (run.candidates || []).map(function (c) { return Object.assign({ goalId: run.goalId }, c); });
-      var keptN = all.filter(function (c) { return c.verdict && c.verdict.keep; }).length;
-      var dropN = all.filter(function (c) { return c.verdict && !c.verdict.keep; }).length;
-      var unN = all.length - keptN - dropN;
+      // 人工审核：没有人工结论的候选默认通过；只有明确标记「不通过」的才剔除
+      function passed(c) { return !(c.decision && c.decision.keep === false); }
+      var passN = all.filter(passed).length;
+      var failN = all.length - passN;
       var needle = q.trim().toLowerCase();
       var rows = all.filter(function (c) {
-        var v = c.verdict;
-        if (status === "keep" && !(v && v.keep)) return false;
-        if (status === "drop" && !(v && !v.keep)) return false;
-        if (status === "un" && v) return false;
+        if (status === "pass" && !passed(c)) return false;
+        if (status === "fail" && passed(c)) return false;
         if (needle) {
           var s = ((c.desc || "") + " " + (c.author || "") + " " + (c.kw || "")).toLowerCase();
           if (s.indexOf(needle) < 0) return false;
@@ -1693,22 +1752,27 @@ export function createPlugin(require) {
       var maxPage = Math.max(1, Math.ceil(rows.length / pageSize));
       var curPage = Math.min(page, maxPage);
       var columns = [
-        { title: "#", dataIndex: "i", width: 40, fixed: "left" },
-        { title: "标题", dataIndex: "desc", width: 206, ellipsis: true, render: function (t, r) {
+        { title: "#", dataIndex: "i", width: 36, fixed: "left" },
+        { title: "标题", dataIndex: "desc", width: 170, ellipsis: true, render: function (t, r) {
             return h("a", { href: r.url, target: "_blank", rel: "noreferrer", title: String(t || ""), style: { color: "var(--lg-text)" } }, String(t || ""));
           } },
-        { title: "作者", dataIndex: "author", width: 82, ellipsis: true, render: function (t) { return t || "-"; } },
-        { title: "评论", dataIndex: "cmt", width: 62, align: "right", sorter: function (a, b) { return (a.cmt || 0) - (b.cmt || 0); }, render: function (n) { return h("span", { className: "lg-mono" }, String(n || 0)); } },
-        { title: "点赞", dataIndex: "digg", width: 72, align: "right", sorter: function (a, b) { return (a.digg || 0) - (b.digg || 0); }, render: function (n) { return h("span", { className: "lg-mono" }, String(n || 0)); } },
-        { title: "发布时间", dataIndex: "ct", width: 92, sorter: function (a, b) { return (a.ct || 0) - (b.ct || 0); }, render: function (t) { return h("span", { className: "lg-mono" }, fmtDate(t)); } },
-        { title: "命中关键词", dataIndex: "kw", width: 102, ellipsis: true, render: function (t) { return t ? h(Tag, { color: "cyan", style: { margin: 0 } }, t) : "-"; } },
-        { title: "审核", dataIndex: "verdict", width: 70, render: function (v) {
-            if (!v) return h(Tag, { color: "default", style: { margin: 0 } }, "未审");
-            var tag = h(Tag, { color: v.keep ? "success" : "default", style: { margin: 0 } }, v.keep ? "保留" : "排除");
-            return v.why ? h(Tooltip, { title: String(v.why) }, tag) : tag;
+        { title: "作者", dataIndex: "author", width: 70, ellipsis: true, render: function (t) { return t || "-"; } },
+        { title: "评论", dataIndex: "cmt", width: 56, align: "right", sorter: function (a, b) { return (a.cmt || 0) - (b.cmt || 0); }, render: function (n) { return h("span", { className: "lg-mono" }, String(n || 0)); } },
+        { title: "点赞", dataIndex: "digg", width: 64, align: "right", sorter: function (a, b) { return (a.digg || 0) - (b.digg || 0); }, render: function (n) { return h("span", { className: "lg-mono" }, String(n || 0)); } },
+        { title: "发布时间", dataIndex: "ct", width: 86, sorter: function (a, b) { return (a.ct || 0) - (b.ct || 0); }, render: function (t) { return h("span", { className: "lg-mono" }, fmtDate(t)); } },
+        { title: "命中关键词", dataIndex: "kw", width: 96, ellipsis: true, render: function (t) { return t ? h(Tag, { color: "cyan", style: { margin: 0 } }, t) : "-"; } },
+        { title: "审核状态", key: "decision", width: 84, render: function (t, r) {
+            var d = r.decision;
+            if (d && d.keep === false) {
+              var bad = h(Tag, { color: "error", style: { margin: 0 } }, "不通过");
+              return d.why ? h(Tooltip, { title: String(d.why) }, bad) : bad;
+            }
+            return h(Tag, { color: "success", style: { margin: 0 } }, "通过");
           } },
-        { title: "操作", key: "op", width: 62, render: function (t, r) {
-            return h(Button, { size: "small", href: r.url, target: "_blank", rel: "noreferrer" }, "抖音");
+        { title: "操作", key: "op", width: 120, fixed: "right", render: function (t, r) {
+            return h("span", { style: { display: "inline-flex", gap: "4px" } },
+              h(Button, { size: "small", type: "primary", onClick: function () { openReview(r); } }, "审核"),
+              h(Button, { size: "small", href: r.url, target: "_blank", rel: "noreferrer" }, "抖音"));
           } }
       ];
       return h("div", { ref: fy[0], className: "lg-res-table" },
@@ -1717,9 +1781,8 @@ export function createPlugin(require) {
             value: status, onChange: function (v) { setStatus(v); setPage(1); },
             options: [
               { label: "全部候选 " + all.length, value: "all" },
-              { label: "保留 " + keptN, value: "keep" },
-              { label: "排除 " + dropN, value: "drop" },
-              { label: "未审 " + unN, value: "un" }
+              { label: "通过 " + passN, value: "pass" },
+              { label: "不通过 " + failN, value: "fail" }
             ]
           }),
           h("span", { style: { flex: "1" } }),
@@ -1729,7 +1792,7 @@ export function createPlugin(require) {
           })
         ),
         h(Table, {
-          rowKey: "i", size: "small", columns: columns, dataSource: rows, className: rows.length ? "" : "lg-tbl-empty", scroll: { x: 788, y: fy[1] || undefined },
+          rowKey: "i", size: "small", columns: columns, dataSource: rows, className: rows.length ? "" : "lg-tbl-empty", scroll: { x: 782, y: fy[1] || undefined },
           pagination: {
             current: curPage, pageSize: pageSize, total: rows.length,
             showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showQuickJumper: true,
@@ -1739,7 +1802,33 @@ export function createPlugin(require) {
             }
           },
           locale: { emptyText: h(Empty, { description: "没有符合条件的候选", image: Empty.PRESENTED_IMAGE_SIMPLE }) }
-        })
+        }),
+        h(Modal, {
+          open: !!review, title: "审核", width: 520, okText: "保存", cancelText: "取消",
+          confirmLoading: !!(review && review.busy), maskClosable: false,
+          onOk: saveReview, onCancel: function () { if (!(review && review.busy)) setReview(null); }
+        },
+          review ? h("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } },
+            h("div", { className: "lg-muted", style: { fontSize: "12.5px", lineHeight: 1.5, wordBreak: "break-word" } }, shortText(review.row.desc, 70) || "（无标题）"),
+            h("label", { style: { display: "flex", flexDirection: "column", gap: "6px" } },
+              h("span", { style: { fontSize: "12.5px", fontWeight: 600 } }, "审核状态"),
+              h(Segmented, {
+                value: review.keep ? "pass" : "fail",
+                onChange: function (v) { setReview(function (o) { return o ? Object.assign({}, o, { keep: v === "pass", err: "" }) : o; }); },
+                options: [{ label: "通过", value: "pass" }, { label: "不通过", value: "fail" }]
+              })
+            ),
+            review.keep ? null : h("label", { style: { display: "flex", flexDirection: "column", gap: "6px" } },
+              h("span", { style: { fontSize: "12.5px", fontWeight: 600 } }, "审核不通过的理由", h("em", { style: { color: "#dc2626", fontStyle: "normal", marginLeft: "2px" } }, "*")),
+              h(Input.TextArea, {
+                value: review.why, autoSize: { minRows: 3, maxRows: 6 }, maxLength: 300, showCount: true,
+                placeholder: "填写审核不通过的理由",
+                onChange: function (e) { setReview(function (o) { return o ? Object.assign({}, o, { why: e.target.value, err: "" }) : o; }); }
+              })
+            ),
+            review.err ? h("div", { className: "lg-note is-err" }, review.err) : null
+          ) : null
+        )
       );
     }
 
@@ -1751,7 +1840,8 @@ export function createPlugin(require) {
         h("div", { className: "lg-res-hd" },
           h("h2", null, active.goalText || active.idea || "（未写）"),
           h("div", { className: "lg-res-sub" },
-            "Fn1 · 按想法找视频 · 候选 " + (active.total || 0) + " 条 → 审核保留 " + ((active.review && active.review.kept) || 0) + " 条"
+            "Fn1 · 按想法找视频 · 候选 " + (active.total || 0) + " 条 → 审核通过 " + ((active.candidates || []).filter(function (c) { return !(c.decision && c.decision.keep === false); }).length) + " 条"
+            + " · 不通过 " + ((active.candidates || []).filter(function (c) { return c.decision && c.decision.keep === false; }).length) + " 条"
             + (active.review && active.review.mode ? " · 审核方式：" + active.review.mode : "")
             + " · 开始 " + fmtTime(active.startedAt) + " · 耗时 " + Math.round((active.durationMs || 0) / 1000) + " 秒"
             + (props.stamp ? " · 批次 " + props.stamp : "")
@@ -1765,7 +1855,7 @@ export function createPlugin(require) {
           style: { flex: "none" }, type: "warning", showIcon: true, message: "本目标不是全量",
           description: "有 " + keywordIssues(active).length + " 个关键词未到底或失败，下表只是已抓到的候选；请以浏览器里关键词的实际结果数为准。"
         }),
-        h(Fn1Table, { key: active.goalId || active.stamp, run: active })
+        h(Fn1Table, { key: active.goalId || active.stamp, run: active, sid: props.sid, onChanged: props.onChanged })
       );
     }
 
@@ -1934,7 +2024,13 @@ export function createPlugin(require) {
       var pane = null;
       var gKey = curSel ? curSel.slice(4) : "";
       if (curSel && curSel.indexOf("fn1:") === 0) {
-        pane = h(Fn1Pane, { key: curSel, run: fn1Runs.filter(function (r) { return (r.goalId || r.stamp) === gKey; })[0], stamp: fn1 && fn1.stamp });
+        pane = h(Fn1Pane, {
+          key: curSel,
+          run: fn1Runs.filter(function (r) { return (r.goalId || r.stamp) === gKey; })[0],
+          stamp: fn1 && fn1.stamp,
+          sid: sid,
+          onChanged: function () { setMsg("审核结论已保存"); g.reload(true); }
+        });
       } else if (curSel && curSel.indexOf("fn2:") === 0) {
         pane = h(Fn2Pane, { key: curSel, group: groups.filter(function (x) { return x.key === gKey; })[0], gradeParts: gradeParts, onOpen: openComments });
       }

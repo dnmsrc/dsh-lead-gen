@@ -62,7 +62,8 @@
     "selftest:flow": "node scripts/selftest-flow.mjs",
     "selftest:goals": "node scripts/selftest-goals.mjs",
     "selftest:rules": "node scripts/selftest-rules.mjs",
-    "selftest:talk": "node scripts/selftest-talk.mjs"
+    "selftest:talk": "node scripts/selftest-talk.mjs",
+    "selftest:video-review": "node scripts/selftest-video-review.mjs"
   },
   "devDependencies": {
     "@ant-design/icons": "^6.3.4",
