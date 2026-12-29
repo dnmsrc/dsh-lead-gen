@@ -148,7 +148,7 @@ if (!fs.existsSync(flowSvg)) {
   const talkSrc = tpA >= 0 && tpB > tpA ? clientSrc.slice(tpA, tpB) : '';
   ['replyCategories', 'validateTemplate', 'upsertTemplate', 'removeTemplate', '生成说明', '新增话术', '话术版本', 'lg-talk-split'].every((k) => talkSrc.includes(k))
     && !talkSrc.includes('模板只是种子') && !talkSrc.includes('"话术模板"') && !talkSrc.includes('VersionTable')
-    ? ok('开场话术页：左右布局；只列需回复的判断标准；内联维护模板内容 / 顺序 / 生成说明') : bad('开场话术页结构约束未满足');
+    ? ok('开场话术页：左右布局；只列需回复的判断标准；弹窗维护模板内容 / 顺序 / 生成说明') : bad('开场话术页结构约束未满足');
   apiSrc.includes('validateTalkPayload') && apiSrc.includes('cleanTalkData(body.payload') ? ok('API：话术新增带服务端校验与归一') : bad('lib/api.js 未接入话术校验');
 }
 

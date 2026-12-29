@@ -310,8 +310,6 @@ export function createPlugin(require) {
       ".lg-talk-main{flex:1;min-width:0}",
       ".lg-talk-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}",
       ".lg-talk-hd p{margin:0}",
-      ".lg-talk-form{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;border:1px dashed var(--lg-line-strong);background:color-mix(in srgb,var(--lg-cyan) 5%,transparent)}",
-      ".lg-talk-form-t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}",
       ".lg-talk-form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}",
       ".lg-talk-form-note{flex:1 1 260px;min-width:0}",
       ".lg-talk-text{white-space:pre-wrap;word-break:break-word}",
@@ -1236,7 +1234,7 @@ export function createPlugin(require) {
           .then(function () { setSaving(false); });
       }
 
-      /* ── 话术表单（右侧内联）─────────────────────────────────────── */
+      /* ── 话术表单（弹窗）───────────────────────────────────────── */
       function setFormVal(k, v) {
         setForm(function (f) {
           if (!f) return f;
@@ -1271,22 +1269,22 @@ export function createPlugin(require) {
       function renderForm(f) {
         var v = f.values;
         var c = catMap[f.code];
-        return h("div", { className: "lg-talk-form" },
-          h("div", { className: "lg-talk-form-t" },
-            h("b", null, f.mode === "edit" ? "编辑话术" : "新增话术"),
-            c ? h(Muted, null, c.code + " " + (c.name || "")) : null),
-          f.error ? h(Err, null, f.error) : null,
+        return h(RulesFormModal, {
+          open: true,
+          title: f.mode === "edit" ? "编辑话术" : "新增话术",
+          error: f.error,
+          onCancel: function () { setForm(null); },
+          onSubmit: submitForm
+        },
+          c ? h(Muted, null, "所属分类：" + c.code + " " + (c.name || "")) : null,
           h(RulesField, { label: "模板内容", required: true },
-            h(Input.TextArea, { autoSize: { minRows: 2, maxRows: 6 }, value: v.text, placeholder: "输入话术模板", onChange: function (e) { setFormVal("text", e.target.value); } })),
+            h(Input.TextArea, { autoSize: { minRows: 3, maxRows: 8 }, value: v.text, placeholder: "输入话术模板", onChange: function (e) { setFormVal("text", e.target.value); } })),
           h("div", { className: "lg-talk-form-row" },
             h(RulesField, { label: "顺序", required: true },
               h(InputNumber, { value: v.order == null || v.order === "" ? null : Number(v.order), style: { width: 120 }, onChange: function (val) { setFormVal("order", val); } })),
             h("div", { className: "lg-talk-form-note" },
               h(RulesField, { label: "生成说明" },
-                h(Input.TextArea, { autoSize: { minRows: 1, maxRows: 4 }, value: v.note, placeholder: "给 AI 看的生成说明（选填）", onChange: function (e) { setFormVal("note", e.target.value); } })))),
-          h("div", { style: S.row },
-            h(Btn, { primary: true, onClick: submitForm }, f.mode === "edit" ? "确定" : "添加"),
-            h(Btn, { onClick: function () { setForm(null); } }, "取消"))
+                h(Input.TextArea, { autoSize: { minRows: 1, maxRows: 4 }, value: v.note, placeholder: "给 AI 看的生成说明（选填）", onChange: function (e) { setFormVal("note", e.target.value); } }))))
         );
       }
 
@@ -1361,14 +1359,14 @@ export function createPlugin(require) {
                       h("p", { style: S.cardTitle }, shownCat ? (shownCat.code + " " + (shownCat.name || "")) : ""),
                       shownCat && shownCat.trait ? h(Muted, null, shownCat.trait) : null),
                     selIsCurrent ? h(Btn, { onClick: function () { openAdd(shownCode); } }, "新增话术") : null),
-                  form && form.code === shownCode ? renderForm(form) : null,
                   h(Table, {
                     rowKey: "idx", size: "small", columns: cols, dataSource: rows, pagination: false,
                     locale: { emptyText: selIsCurrent ? "这个分类还没有话术，点「新增话术」" : "这一版没有话术" }
                   })
                 )
               )
-            )
+            ),
+        form ? renderForm(form) : null
       );
     }
 

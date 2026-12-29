@@ -122,6 +122,8 @@ try {
     ? ok("开场话术页去掉了「话术模板」总览卡片与版本表") : bad("开场话术页仍残留话术模板总览卡片 / 版本表");
   !/reply === "无需回复"|无需回复.*map/.test(talkPageSrc) && talkPageSrc.includes("replyCategories(rulesData.currentData")
     ? ok("左侧列表来自判断标准里「需回复」的分类") : bad("左侧列表未按需回复分类生成");
+  talkPageSrc.includes("h(RulesFormModal, {") && !talkPageSrc.includes('className: "lg-talk-form"') && !talkPageSrc.includes("form && form.code === shownCode ? renderForm(form) : null")
+    ? ok("开场话术页的新增 / 编辑表单走弹窗（RulesFormModal），不在表格内部内联渲染") : bad("开场话术页的表单未改为弹窗，或仍内联渲染在表格内部");
   const apiSrc = fs.readFileSync(path.join(ROOT, "lib/api.js"), "utf8");
   apiSrc.includes("validateTalkPayload(payload)") && apiSrc.includes("cleanTalkData(body.payload") ? ok("API：话术新增带服务端校验与归一") : bad("lib/api.js 未接入话术校验 / 归一");
 } finally {
