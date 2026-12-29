@@ -310,8 +310,6 @@ export function createPlugin(require) {
       ".lg-talk-main{flex:1;min-width:0}",
       ".lg-talk-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}",
       ".lg-talk-hd p{margin:0}",
-      ".lg-talk-form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}",
-      ".lg-talk-form-note{flex:1 1 260px;min-width:0}",
       ".lg-talk-text{white-space:pre-wrap;word-break:break-word}",
       "@media (max-width:760px){.lg-talk-split{flex-direction:column}.lg-talk-nav{width:100%;flex:none}}",
 
@@ -1279,12 +1277,10 @@ export function createPlugin(require) {
           c ? h(Muted, null, "所属分类：" + c.code + " " + (c.name || "")) : null,
           h(RulesField, { label: "模板内容", required: true },
             h(Input.TextArea, { autoSize: { minRows: 3, maxRows: 8 }, value: v.text, placeholder: "输入话术模板", onChange: function (e) { setFormVal("text", e.target.value); } })),
-          h("div", { className: "lg-talk-form-row" },
-            h(RulesField, { label: "顺序", required: true },
-              h(InputNumber, { value: v.order == null || v.order === "" ? null : Number(v.order), style: { width: 120 }, onChange: function (val) { setFormVal("order", val); } })),
-            h("div", { className: "lg-talk-form-note" },
-              h(RulesField, { label: "生成说明" },
-                h(Input.TextArea, { autoSize: { minRows: 1, maxRows: 4 }, value: v.note, placeholder: "给 AI 看的生成说明（选填）", onChange: function (e) { setFormVal("note", e.target.value); } }))))
+          h(RulesField, { label: "顺序", required: true },
+            h(InputNumber, { value: v.order == null || v.order === "" ? null : Number(v.order), style: { width: 120 }, onChange: function (val) { setFormVal("order", val); } })),
+          h(RulesField, { label: "生成说明" },
+            h(Input.TextArea, { autoSize: { minRows: 3, maxRows: 8 }, value: v.note, placeholder: "给 AI 看的生成说明（选填）", onChange: function (e) { setFormVal("note", e.target.value); } }))
         );
       }
 
@@ -1292,7 +1288,7 @@ export function createPlugin(require) {
       var cols = [
         { title: "顺序", dataIndex: "order", width: 64, align: "center", render: function (v) { return String(v == null ? "" : v); } },
         { title: "模板内容", dataIndex: "text", render: function (v) { return h("div", { className: "lg-talk-text" }, v || ""); } },
-        { title: "生成说明", dataIndex: "note", width: "30%", render: function (v) { return v ? v : h(Muted, null, "—"); } },
+        { title: "生成说明", dataIndex: "note", width: "30%", render: function (v) { return v ? h("div", { className: "lg-talk-text" }, v) : h(Muted, null, "—"); } },
         { title: "操作", key: "op", width: 120, render: function (_, row) {
             return h(Space, { size: 0 },
               h(Button, { size: "small", type: "link", onClick: function () { openEdit(shownCode, row); } }, "编辑"),

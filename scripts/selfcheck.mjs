@@ -149,6 +149,8 @@ if (!fs.existsSync(flowSvg)) {
   ['replyCategories', 'validateTemplate', 'upsertTemplate', 'removeTemplate', '生成说明', '新增话术', '话术版本', 'lg-talk-split'].every((k) => talkSrc.includes(k))
     && !talkSrc.includes('模板只是种子') && !talkSrc.includes('"话术模板"') && !talkSrc.includes('VersionTable')
     ? ok('开场话术页：左右布局；只列需回复的判断标准；弹窗维护模板内容 / 顺序 / 生成说明') : bad('开场话术页结构约束未满足');
+  /label: "生成说明"[\s\S]{0,260}Input\.TextArea/.test(talkSrc) && /label: "生成说明"[\s\S]{0,260}minRows:\s*3/.test(talkSrc) && !talkSrc.includes('lg-talk-form-row')
+    ? ok('开场话术弹窗：生成说明为独立的多行文本框（TextArea，至少 3 行）') : bad('开场话术弹窗：生成说明未使用多行文本框');
   apiSrc.includes('validateTalkPayload') && apiSrc.includes('cleanTalkData(body.payload') ? ok('API：话术新增带服务端校验与归一') : bad('lib/api.js 未接入话术校验');
 }
 

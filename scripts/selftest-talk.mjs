@@ -10,7 +10,7 @@
  *   4. 服务端兜底校验 validateTalkPayload
  *   5. 版本库：保存为新版本、旧版不变、差异忽略 _meta、替换回滚
  *   6. flow-status 的 talk 节点随版本号变化
- *   7. 前端契约：开场话术页左侧只列需回复的判断标准，右侧内联维护模板内容 / 顺序 / 生成说明
+ *   7. 前端契约：开场话术页左侧只列需回复的判断标准，右侧弹窗维护模板内容 / 顺序 / 生成说明（多行文本框）
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -124,6 +124,8 @@ try {
     ? ok("左侧列表来自判断标准里「需回复」的分类") : bad("左侧列表未按需回复分类生成");
   talkPageSrc.includes("h(RulesFormModal, {") && !talkPageSrc.includes('className: "lg-talk-form"') && !talkPageSrc.includes("form && form.code === shownCode ? renderForm(form) : null")
     ? ok("开场话术页的新增 / 编辑表单走弹窗（RulesFormModal），不在表格内部内联渲染") : bad("开场话术页的表单未改为弹窗，或仍内联渲染在表格内部");
+  /label: "生成说明"[\s\S]{0,260}Input\.TextArea/.test(talkPageSrc) && /label: "生成说明"[\s\S]{0,260}minRows:\s*3/.test(talkPageSrc) && !talkPageSrc.includes("lg-talk-form-row")
+    ? ok("生成说明是独立的多行文本框（TextArea，至少 3 行），不与顺序并排") : bad("生成说明未改成多行文本框（仍与顺序并排 / 行数过少 / 不是 TextArea）");
   const apiSrc = fs.readFileSync(path.join(ROOT, "lib/api.js"), "utf8");
   apiSrc.includes("validateTalkPayload(payload)") && apiSrc.includes("cleanTalkData(body.payload") ? ok("API：话术新增带服务端校验与归一") : bad("lib/api.js 未接入话术校验 / 归一");
 } finally {
