@@ -10,6 +10,7 @@ import {
 } from "antd";
 import { CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, FileSearchOutlined, VideoCameraOutlined, CommentOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { cleanRulesData, validateCategory, upsertCategory, removeCategory } from "../lib/rules-model.js";
+import { cleanTalkData, replyCategories, sortedTemplates, validateTemplate, upsertTemplate, removeTemplate } from "../lib/talk-model.js";
 
 export function createPlugin(require) {
   var module = { exports: {} };
@@ -118,33 +119,6 @@ export function createPlugin(require) {
 
     var SOURCE_LABEL = { import: "内置导入", manual: "手动维护", ai: "AI 迭代", review: "审核回流" };
 
-    function VersionTable(props) {
-      var versions = (props.versions || []).slice().reverse();
-      var current = Number(props.current) || 0;
-      if (!versions.length) return h(Muted, null, "还没有版本。");
-      var columns = [
-        { title: "版本", dataIndex: "no", width: 90, render: function (no) {
-            var isCur = Number(no) === current;
-            return h("span", null, "v" + no, isCur ? h(Tag, { color: "cyan", style: { marginLeft: "6px" } }, "当前") : null);
-          } },
-        { title: "时间", dataIndex: "createdAt", width: 140, render: function (t) { return fmtTime(t); } },
-        { title: "来源", dataIndex: "source", width: 100, render: function (t) { return SOURCE_LABEL[t] || t || ""; } },
-        { title: "说明", key: "note", width: 260, ellipsis: true, render: function (t, v) { return v.note || v.summary || ""; } },
-        { title: "变更", dataIndex: "changed", width: 80, render: function (n) { return String(n || 0) + " 处"; } },
-        { title: "", key: "op", width: 150, render: function (t, v) {
-            var isCur = Number(v.no) === current;
-            return h(Space, { size: 6 },
-              h(Btn, { onClick: function () { props.onView(v.no); } }, "查看"),
-              isCur ? null : h(Btn, { onClick: function () { props.onSwitch(v.no); } }, "替换")
-            );
-          } }
-      ];
-      return h(Table, {
-        rowKey: "no", size: "small", columns: columns, dataSource: versions, scroll: { x: 820 },
-        pagination: versions.length > 10 ? { pageSize: 10, showSizeChanger: false, showTotal: function (t) { return "共 " + t + " 个版本"; } } : false
-      });
-    }
-
     function flat(o, pre, acc) {
       var out = acc || {};
       if (o === null || typeof o !== "object") { if (pre) out[pre] = o; return out; }
@@ -164,19 +138,6 @@ export function createPlugin(require) {
         out.push({ key: k, before: fa[k] === undefined ? "" : String(fa[k]).slice(0, 120), after: fb[k] === undefined ? "" : String(fb[k]).slice(0, 120) });
       });
       return out;
-    }
-
-    function DiffTable(props) {
-      var diff = props.diff || [];
-      if (!diff.length) return h(Muted, null, "与上一版相比没有字段差异。");
-      var columns = [
-        { title: "字段", dataIndex: "key", width: 220, render: function (k) { return h("code", null, k); } },
-        { title: "上一版", dataIndex: "before", render: function (v) { return v ? String(v) : h(Muted, null, "（空）"); } },
-        { title: "当前", dataIndex: "after", render: function (v) { return v ? String(v) : h(Muted, null, "（空）"); } }
-      ];
-      return h(Table, {
-        rowKey: function (r, i) { return r.key + ":" + i; }, size: "small", columns: columns, dataSource: diff, pagination: false, scroll: { x: 640 }
-      });
     }
 
     // ── 视觉系统：语义色 + 半透明面板 + 等宽标注（对齐 archify 的设计语言）──
@@ -333,6 +294,28 @@ export function createPlugin(require) {
       ".lg-rules-hd{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;justify-content:space-between}",
       ".lg-rules-hd p{margin:0}",
       ".lg-rules .ant-table-wrapper .ant-table{background:transparent}",
+
+      // 开场话术页：左侧是「需回复」的判断标准，右侧是该分类下的话术
+      ".lg-talk-split{display:flex;gap:12px;align-items:flex-start;min-width:0}",
+      ".lg-talk-nav{flex:0 0 268px;width:268px;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;border:1px solid var(--lg-line);background:var(--lg-card-bg);box-shadow:var(--lg-card-sh)}",
+      ".lg-talk-nav-t{margin:0;font-size:12px;font-weight:600;color:var(--lg-muted)}",
+      ".lg-talk-cats{display:flex;flex-direction:column;gap:6px}",
+      ".lg-talk-cat{display:flex;flex-direction:column;gap:4px;width:100%;box-sizing:border-box;text-align:left;padding:9px 10px;border-radius:9px;border:1px solid var(--lg-line);background:transparent;color:inherit;font:inherit;cursor:pointer;transition:background .16s,border-color .16s}",
+      ".lg-talk-cat:hover{background:var(--lg-hover)}",
+      ".lg-talk-cat.is-on{border-color:var(--lg-cyan);background:color-mix(in srgb,var(--lg-cyan) 8%,transparent)}",
+      ".lg-talk-cat-hd{display:flex;align-items:center;gap:7px;min-width:0}",
+      ".lg-talk-cat-hd strong{flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".lg-talk-cat-n{flex:none;font-size:11px;color:var(--lg-muted);font-variant-numeric:tabular-nums}",
+      ".lg-talk-cat-tr{font-size:11.5px;line-height:1.5;color:var(--lg-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+      ".lg-talk-main{flex:1;min-width:0}",
+      ".lg-talk-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}",
+      ".lg-talk-hd p{margin:0}",
+      ".lg-talk-form{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;border:1px dashed var(--lg-line-strong);background:color-mix(in srgb,var(--lg-cyan) 5%,transparent)}",
+      ".lg-talk-form-t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}",
+      ".lg-talk-form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}",
+      ".lg-talk-form-note{flex:1 1 260px;min-width:0}",
+      ".lg-talk-text{white-space:pre-wrap;word-break:break-word}",
+      "@media (max-width:760px){.lg-talk-split{flex-direction:column}.lg-talk-nav{width:100%;flex:none}}",
 
       // 抓取结果：左侧目标树（目标 → Fn1 / Fn2）+ 右侧内容区。
       // 整块固定为可用高度，外层不出现滚动条；滚动只发生在左侧树与表格内部
@@ -980,6 +963,12 @@ export function createPlugin(require) {
       );
     }
 
+    // 删除确认气泡（判断标准页与开场话术页共用）
+    function delBtn(title, desc, onConfirm) {
+      return h(Popconfirm, { title: title, description: desc || undefined, okText: "删除", cancelText: "取消", okButtonProps: { danger: true }, onConfirm: onConfirm },
+        h(Button, { size: "small", type: "text", danger: true }, "删除"));
+    }
+
     function RulesPage(props) {
       var sid = props.sid;
       var g = useGet("/api/leadgen/rules", sid);
@@ -1096,11 +1085,6 @@ export function createPlugin(require) {
         return h(RulesFormModal, { open: true, title: title, error: f.error, onCancel: function () { setForm(null); }, onSubmit: submitForm }, fields);
       }
 
-      function delBtn(title, desc, onConfirm) {
-        return h(Popconfirm, { title: title, description: desc || undefined, okText: "删除", cancelText: "取消", okButtonProps: { danger: true }, onConfirm: onConfirm },
-          h(Button, { size: "small", type: "text", danger: true }, "删除"));
-      }
-
       /* ── 表格数据 ─────────────────────────────────────────────────── */
       // 选中历史版本时表格只读展示那一版的内容；切回当前版本继续编辑草稿
       var shownCats = selIsCurrent ? draft.categories : (((selVer && selVer.data) || {}).categories || {});
@@ -1168,61 +1152,223 @@ export function createPlugin(require) {
       );
     }
 
+    /* ── 开场话术页：按「需回复」的判断标准维护话术 ─────────────────────────
+       左侧列出判断标准里回复处理为「需回复」的分类，右侧维护该分类下的话术：
+       每条话术 = 模板内容 + 顺序 + 给 AI 看的生成说明。
+       数据校验与增删改统一走 lib/talk-model.js（与自测共用）。
+       所有改动先落到草稿，点「保存为新版本」才 POST /talk/add；原版本不受影响。 */
     function TalkPage(props) {
       var sid = props.sid;
       var t = useGet("/api/leadgen/talk", sid);
       var r = useGet("/api/leadgen/rules", sid);
-      var ms = React.useState(""); var msg = ms[0]; var setMsg = ms[1];
-      var as = React.useState({ text: "", cat: "A" }); var adding = as[0]; var setAdding = as[1];
+      var ms = React.useState(null); var msg = ms[0]; var setMsg = ms[1];
+      var vs = React.useState(null); var viewNo = vs[0]; var setViewNo = vs[1];
+      var ds = React.useState(null); var draft = ds[0]; var setDraft = ds[1];
+      var fs = React.useState(null); var form = fs[0]; var setForm = fs[1];
+      var ss = React.useState(false); var saving = ss[0]; var setSaving = ss[1];
+      var cs = React.useState(""); var selCode = cs[0]; var setSelCode = cs[1];
+      var data = t.state.data;
+      var rulesData = r.state.data;
+
+      // 数据加载 / 保存 / 替换版本后，草稿重置为当前版本内容
+      React.useEffect(function () {
+        if (data) setDraft(cleanTalkData(data.currentData || {}));
+      }, [data]);
+
       if (t.state.loading || r.state.loading) return h(Muted, null, "读取话术…");
       if (t.state.error) return h(Err, null, "读取失败：" + t.state.error);
-      if (r.state.error) return h(Err, null, "读取规则失败：" + r.state.error);
-      var cats = (r.state.data.currentData && r.state.data.currentData.categories) || {};
-      var templates = (t.state.data.currentData && t.state.data.currentData.templates) || {};
-      function addTemplate() {
-        if (!adding.text.trim()) { setMsg("先输入话术模板"); return; }
-        var next = {};
-        Object.keys(templates).forEach(function (k) { next[k] = (templates[k] || []).slice(); });
-        if (!next[adding.cat]) next[adding.cat] = [];
-        next[adding.cat].push(adding.text.trim());
-        apiPost("/api/leadgen/talk/add", sid, { payload: { templates: next }, source: "manual", note: "手动新增话术" })
-          .then(function (res) { setMsg("已新增 v" + res.version.no); setAdding({ text: "", cat: adding.cat }); t.reload(); })
-          .catch(function (e) { setMsg("保存失败：" + String(e.message || e)); });
+      if (r.state.error) return h(Err, null, "读取判断标准失败：" + r.state.error);
+      if (!draft) return h(Muted, null, "读取话术…");
+
+      var base = cleanTalkData(data.currentData || {});
+      var dirty = JSON.stringify(cleanTalkData(draft)) !== JSON.stringify(base);
+      var versions = data.versions || [];
+      var curNo = Number(data.current);
+      var selNo = viewNo == null ? curNo : Number(viewNo);
+      var selVer = versions.filter(function (v) { return Number(v.no) === selNo; })[0] || null;
+      var selIsCurrent = selNo === curNo;
+
+      // 左侧只列「需回复」的判断标准；选中的分类不存在时回落到第一条
+      var cats = replyCategories(rulesData.currentData || {});
+      var catMap = {};
+      cats.forEach(function (c) { catMap[c.code] = c; });
+      var shownCode = catMap[selCode] ? selCode : (cats.length ? cats[0].code : "");
+      var shownCat = catMap[shownCode] || null;
+      // 选中历史版本时右侧只读展示那一版的话术；切回当前版本继续编辑草稿
+      var shownTemplates = selIsCurrent ? draft : cleanTalkData((selVer && selVer.data) || {});
+
+      function patch(fn) {
+        setDraft(function (old) { var next = cleanTalkData(old); fn(next); return next; });
+        setMsg(null);
       }
-      return h("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } },
-        h(Card, null,
-          h("p", { style: S.cardTitle }, "话术模板"),
-          h(Muted, null, "模板只是种子：实际发送前 AI 会改写，保持意思不变、不让人看出是批量。"),
-          msg ? h(Ok, null, msg) : null,
-          Object.keys(cats).map(function (code) {
-            var c = cats[code] || {};
-            var list = templates[code] || [];
-            return h("div", { key: code, style: { marginTop: "10px" } },
-              h("strong", null, code + " " + (c.name || "") + " ", h(Muted, null, c.reply || "")),
-              !list.length ? h(Muted, null, "  还没有模板") : h("ol", { style: { margin: "4px 0 0 18px" } }, list.map(function (x, i) { return h("li", { key: i, style: { fontSize: "13px" } }, x); }))
-            );
-          })
-        ),
-        h(Card, null,
-          h("p", { style: S.cardTitle }, "新增模板"),
+
+      function pickVersion(no) {
+        var n = Number(no);
+        setViewNo(n === curNo ? null : n);
+        setForm(null);
+        setMsg(null);
+      }
+
+      function switchTo(no) {
+        if (dirty) { setMsg({ kind: "err", text: "有未保存的修改：请先「保存为新版本」或「放弃修改」，再替换版本。" }); return; }
+        apiPost("/api/leadgen/talk/switch", sid, { version: no })
+          .then(function () { setMsg({ kind: "ok", text: "已切换到 v" + no }); setViewNo(null); setForm(null); t.reload(); })
+          .catch(function (e) { setMsg({ kind: "err", text: "切换失败：" + String(e.message || e) }); });
+      }
+
+      function discard() {
+        setDraft(cleanTalkData(data.currentData || {}));
+        setForm(null);
+        setMsg({ kind: "ok", text: "已放弃未保存的修改" });
+      }
+
+      function saveNew() {
+        if (saving || !dirty) return;
+        setSaving(true);
+        var payload = cleanTalkData(draft);
+        var changed = diffOf(base, payload).length;
+        apiPost("/api/leadgen/talk/add", sid, {
+          payload: payload, source: "manual", note: "手动维护",
+          summary: "手动维护（" + changed + " 处变更）"
+        })
+          .then(function (res) { setMsg({ kind: "ok", text: "已新增 v" + res.version.no + "（" + res.diff.length + " 处变更）" }); setViewNo(null); setForm(null); t.reload(); })
+          .catch(function (e) { setMsg({ kind: "err", text: "保存失败：" + String(e.message || e) }); })
+          .then(function () { setSaving(false); });
+      }
+
+      /* ── 话术表单（右侧内联）─────────────────────────────────────── */
+      function setFormVal(k, v) {
+        setForm(function (f) {
+          if (!f) return f;
+          var vals = Object.assign({}, f.values); vals[k] = v;
+          return Object.assign({}, f, { values: vals, error: "" });
+        });
+      }
+
+      function openAdd(code) {
+        if (!selIsCurrent || !code) return;
+        var maxOrder = 0;
+        sortedTemplates(draft, code).forEach(function (x) { maxOrder = Math.max(maxOrder, Number(x.order) || 0); });
+        setMsg(null);
+        setForm({ mode: "add", code: code, idx: -1, error: "", values: { text: "", order: maxOrder + 1, note: "" } });
+      }
+
+      function openEdit(code, row) {
+        if (!selIsCurrent) return;
+        setMsg(null);
+        setForm({ mode: "edit", code: code, idx: row.idx, error: "", values: { text: row.text, order: row.order, note: row.note || "" } });
+      }
+
+      function submitForm() {
+        if (!form) return;
+        var f = form; var v = f.values;
+        var err = validateTemplate((rulesData.currentData && rulesData.currentData.categories) || {}, draft, f.mode, f.code, f.idx, v);
+        if (err) { setForm(Object.assign({}, f, { error: err })); return; }
+        patch(function (next) { upsertTemplate(next, f.mode, f.code, f.idx, v); });
+        setForm(null);
+      }
+
+      function renderForm(f) {
+        var v = f.values;
+        var c = catMap[f.code];
+        return h("div", { className: "lg-talk-form" },
+          h("div", { className: "lg-talk-form-t" },
+            h("b", null, f.mode === "edit" ? "编辑话术" : "新增话术"),
+            c ? h(Muted, null, c.code + " " + (c.name || "")) : null),
+          f.error ? h(Err, null, f.error) : null,
+          h(RulesField, { label: "模板内容", required: true },
+            h(Input.TextArea, { autoSize: { minRows: 2, maxRows: 6 }, value: v.text, placeholder: "输入话术模板", onChange: function (e) { setFormVal("text", e.target.value); } })),
+          h("div", { className: "lg-talk-form-row" },
+            h(RulesField, { label: "顺序", required: true },
+              h(InputNumber, { value: v.order == null || v.order === "" ? null : Number(v.order), style: { width: 120 }, onChange: function (val) { setFormVal("order", val); } })),
+            h("div", { className: "lg-talk-form-note" },
+              h(RulesField, { label: "生成说明" },
+                h(Input.TextArea, { autoSize: { minRows: 1, maxRows: 4 }, value: v.note, placeholder: "给 AI 看的生成说明（选填）", onChange: function (e) { setFormVal("note", e.target.value); } })))),
           h("div", { style: S.row },
-            h(Select, {
-              value: adding.cat, style: { width: 180 },
-              onChange: function (v) { setAdding({ text: adding.text, cat: v }); },
-              options: Object.keys(cats).map(function (code) { return { value: code, label: code + " " + (cats[code].name || "") }; })
-            }),
-            h(Input, { value: adding.text, placeholder: "输入话术模板", style: { flex: "1 1 240px", minWidth: 200 }, onChange: function (e) { setAdding({ text: e.target.value, cat: adding.cat }); } }),
-            h(Btn, { primary: true, onClick: addTemplate }, "保存为新版本")
-          )
+            h(Btn, { primary: true, onClick: submitForm }, f.mode === "edit" ? "确定" : "添加"),
+            h(Btn, { onClick: function () { setForm(null); } }, "取消"))
+        );
+      }
+
+      var rows = sortedTemplates(shownTemplates, shownCode);
+      var cols = [
+        { title: "顺序", dataIndex: "order", width: 64, align: "center", render: function (v) { return String(v == null ? "" : v); } },
+        { title: "模板内容", dataIndex: "text", render: function (v) { return h("div", { className: "lg-talk-text" }, v || ""); } },
+        { title: "生成说明", dataIndex: "note", width: "30%", render: function (v) { return v ? v : h(Muted, null, "—"); } },
+        { title: "操作", key: "op", width: 120, render: function (_, row) {
+            return h(Space, { size: 0 },
+              h(Button, { size: "small", type: "link", onClick: function () { openEdit(shownCode, row); } }, "编辑"),
+              delBtn("删除这条话术？", "保存为新版本后生效；旧版本仍可回滚。", function () {
+                patch(function (next) { removeTemplate(next, shownCode, row.idx); });
+                setForm(null);
+              }));
+          } }
+      ];
+      if (!selIsCurrent) cols = cols.filter(function (c) { return c.key !== "op"; });
+
+      var versionOpts = versions.slice().reverse().map(function (v) {
+        return { value: Number(v.no), label: "v" + v.no + (Number(v.no) === curNo ? " · 当前" : "") + " · " + (SOURCE_LABEL[v.source] || v.source || "") };
+      });
+
+      return h("div", { className: "lg-rules lg-talk" },
+        h("div", { className: "lg-rules-bar" },
+          h("div", { style: { flex: "1 1 380px", minWidth: 0 } },
+            h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } },
+              h("b", { style: { fontSize: "13.5px" } }, "开场话术"),
+              dirty ? h(Tag, { color: "orange", style: { margin: 0 } }, "有未保存的修改") : h(Tag, { color: "default", style: { margin: 0 } }, "与已保存版本一致"),
+              h("span", { style: { display: "inline-flex", alignItems: "center", gap: "6px" } },
+                h("span", { className: "lg-muted", style: { fontSize: "12.5px" } }, "话术版本"),
+                h(Select, {
+                  size: "small", style: { minWidth: 176 }, value: selNo, options: versionOpts, onChange: pickVersion,
+                  "aria-label": "话术版本"
+                })
+              )
+            ),
+            h("div", { className: "lg-muted", style: { marginTop: "3px" } }, selIsCurrent ? "改完保存为新版本。" : "历史版本，只读。")
+          ),
+          h(Space, { size: 8, wrap: true },
+            selIsCurrent ? [
+              h(Btn, { key: "discard", disabled: !dirty || saving, onClick: discard }, "放弃修改"),
+              h(Btn, { key: "save", primary: true, disabled: !dirty || saving, onClick: saveNew }, saving ? "保存中…" : "保存为新版本")
+            ] : [
+              h(Btn, { key: "switch", primary: true, onClick: function () { switchTo(selVer.no); } }, "替换为当前版本")
+            ])
         ),
-        h(Card, null,
-          h("p", { style: S.cardTitle }, "话术版本"),
-          h(VersionTable, { versions: t.state.data.versions, current: t.state.data.current, onView: function () {}, onSwitch: function (no) {
-            apiPost("/api/leadgen/talk/switch", sid, { version: no })
-              .then(function () { setMsg("已切换到 v" + no); t.reload(); })
-              .catch(function (e) { setMsg("切换失败：" + String(e.message || e)); });
-          } })
-        )
+        msg ? (msg.kind === "err" ? h(Err, null, msg.text) : h(Ok, null, msg.text)) : null,
+        !cats.length
+          ? h(Card, null, h(Empty, { description: "判断标准里没有标记为「需回复」的分类，先去「判断标准」设置。", image: Empty.PRESENTED_IMAGE_SIMPLE }))
+          : h("div", { className: "lg-talk-split" },
+              h("div", { className: "lg-talk-nav" },
+                h("p", { className: "lg-talk-nav-t" }, "需要回复的判断标准"),
+                h("div", { className: "lg-talk-cats" }, cats.map(function (c) {
+                  var n = sortedTemplates(shownTemplates, c.code).length;
+                  var on = c.code === shownCode;
+                  return h("button", {
+                    key: c.code, type: "button", className: "lg-talk-cat" + (on ? " is-on" : ""), "aria-pressed": on,
+                    onClick: function () { setSelCode(c.code); setForm(null); setMsg(null); }
+                  },
+                    h("div", { className: "lg-talk-cat-hd" },
+                      h(Tag, { color: RULES_CAT_TONE[c.code] || "default", style: { margin: 0, fontWeight: 600 } }, c.code),
+                      h("strong", null, c.name || c.code),
+                      h("span", { className: "lg-talk-cat-n" }, n + " 条")),
+                    c.trait ? h("div", { className: "lg-talk-cat-tr" }, c.trait) : null);
+                }))
+              ),
+              h("div", { className: "lg-talk-main" },
+                h(Card, null,
+                  h("div", { className: "lg-talk-hd" },
+                    h("div", { style: { minWidth: 0 } },
+                      h("p", { style: S.cardTitle }, shownCat ? (shownCat.code + " " + (shownCat.name || "")) : ""),
+                      shownCat && shownCat.trait ? h(Muted, null, shownCat.trait) : null),
+                    selIsCurrent ? h(Btn, { onClick: function () { openAdd(shownCode); } }, "新增话术") : null),
+                  form && form.code === shownCode ? renderForm(form) : null,
+                  h(Table, {
+                    rowKey: "idx", size: "small", columns: cols, dataSource: rows, pagination: false,
+                    locale: { emptyText: selIsCurrent ? "这个分类还没有话术，点「新增话术」" : "这一版没有话术" }
+                  })
+                )
+              )
+            )
       );
     }
 

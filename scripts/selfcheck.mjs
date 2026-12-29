@@ -139,6 +139,17 @@ if (!fs.existsSync(flowSvg)) {
     && clientSrc.includes('goTab')
     ? ok('获客页签按会话记住（sessionStorage），切换视图后保持原页签') : bad('获客页签缺少状态保持');
   apiSrc.includes('validateRulesPayload') ? ok('API：规则新增带服务端校验') : bad('lib/api.js 未接入规则校验');
+
+  // 开场话术页：左侧只列需回复的判断标准，右侧内联维护话术（模板内容 / 顺序 / 生成说明）
+  fs.existsSync(path.join(ROOT, 'lib/talk-model.js')) ? ok('lib/talk-model.js（话术增删改纯函数）') : bad('缺少 lib/talk-model.js');
+  fs.existsSync(path.join(ROOT, 'scripts/selftest-talk.mjs')) ? ok('scripts/selftest-talk.mjs') : bad('缺少 scripts/selftest-talk.mjs');
+  const tpA = clientSrc.indexOf('function TalkPage(props)');
+  const tpB = clientSrc.indexOf('function LeadsPage(props)', tpA);
+  const talkSrc = tpA >= 0 && tpB > tpA ? clientSrc.slice(tpA, tpB) : '';
+  ['replyCategories', 'validateTemplate', 'upsertTemplate', 'removeTemplate', '生成说明', '新增话术', '话术版本', 'lg-talk-split'].every((k) => talkSrc.includes(k))
+    && !talkSrc.includes('模板只是种子') && !talkSrc.includes('"话术模板"') && !talkSrc.includes('VersionTable')
+    ? ok('开场话术页：左右布局；只列需回复的判断标准；内联维护模板内容 / 顺序 / 生成说明') : bad('开场话术页结构约束未满足');
+  apiSrc.includes('validateTalkPayload') && apiSrc.includes('cleanTalkData(body.payload') ? ok('API：话术新增带服务端校验与归一') : bad('lib/api.js 未接入话术校验');
 }
 
 console.log(fails.length ? '\n[selfcheck] 失败 ' + fails.length + ' 项' : '\n[selfcheck] 全部通过');
