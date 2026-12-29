@@ -274,9 +274,9 @@ export function createPlugin(require) {
       ".lgd-zbtn:hover{background:var(--lg-hover);color:var(--lg-text)}",
       ".lgd-zval{min-width:44px;text-align:center;font-size:11.5px;color:var(--lg-muted);font-variant-numeric:tabular-nums}",
       ".lgd-zfit{font-size:11.5px}",
-      // 可点击跳转的节点：目标录入 → 本次目标；判断标准 → 判断标准；开场话术 → 开场话术
-      ".lgd-stage [data-node-id=\"goal\"],.lgd-stage [data-node-id=\"rules\"],.lgd-stage [data-node-id=\"talk\"]{cursor:pointer}",
-      ".lgd-stage [data-node-id=\"goal\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"rules\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"talk\"]:hover > rect:not(.c-mask){stroke-width:2.6px}",
+      // 可点击跳转的节点：目标录入 → 本次目标；判断标准 → 判断标准；开场话术 → 开场话术；账号登录态 → 账号与设置
+      ".lgd-stage [data-node-id=\"goal\"],.lgd-stage [data-node-id=\"rules\"],.lgd-stage [data-node-id=\"talk\"],.lgd-stage [data-node-id=\"login\"]{cursor:pointer}",
+      ".lgd-stage [data-node-id=\"goal\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"rules\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"talk\"]:hover > rect:not(.c-mask),.lgd-stage [data-node-id=\"login\"]:hover > rect:not(.c-mask){stroke-width:2.6px}",
 
       // 本次目标页
       ".lg-goals{display:flex;flex-direction:column;gap:14px;max-width:980px;width:100%;margin:0 auto}",
@@ -458,7 +458,7 @@ export function createPlugin(require) {
     ];
 
     // 全流程图里可点击进入对应页面的节点：节点 id → 右侧页面 id
-    var FLOW_NODE_NAV = { goal: "goals", rules: "rules", talk: "talk" };
+    var FLOW_NODE_NAV = { goal: "goals", rules: "rules", talk: "talk", login: "settings" };
 
     function FlowLegend(props) {
       var dark = props.tone === "dark";
@@ -559,6 +559,10 @@ export function createPlugin(require) {
       var goalInfo = nodes.goal || {};
       var goalText = goalInfo.status === "done" && goalInfo.note ? goalInfo.note + " · 点击打开" : "";
       flowSetNodeSub(svg, "goal", goalText);
+      // 「账号登录态」节点：已登录时显示账号数，提示可点击打开账号与设置
+      var loginInfo = nodes.login || {};
+      var loginText = loginInfo.status === "done" && loginInfo.note ? loginInfo.note + " · 点击打开" : "";
+      flowSetNodeSub(svg, "login", loginText);
       flowSetApprovalLane(svg, allOff);
       return allOff;
     }
@@ -748,7 +752,7 @@ export function createPlugin(require) {
         dragRef.current = null;
         if (stageRef.current) stageRef.current.classList.remove("is-dragging");
         try { stageRef.current && stageRef.current.releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
-        // 可点击节点（目标录入 / 判断标准 / 开场话术）：点一下跳到对应页面（拖动过画布不算点击）
+        // 可点击节点（目标录入 / 判断标准 / 开场话术 / 账号登录态）：点一下跳到对应页面（拖动过画布不算点击）
         var nav = d.nodeId && FLOW_NODE_NAV[d.nodeId];
         if (e.type === "pointerup" && !movedRef.current && nav && props.onNav) props.onNav(nav);
       }

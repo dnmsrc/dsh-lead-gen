@@ -116,10 +116,16 @@ if (!fs.existsSync(flowSvg)) {
     ? ok('全流程图节点：判断标准与开场话术已拆开') : bad('全流程图缺拆分后的判断标准 / 开场话术节点：' + rulesLabel + ' / ' + talkLabel);
   [rulesSvg, talkSvg].every((m) => m && /点击/.test((m[0].match(/data-node-sublabel="([^"]*)"/) || [])[1] || ''))
     ? ok('判断标准 / 开场话术节点副标题提示可点击') : bad('判断标准 / 开场话术节点副标题没提示可点击');
+  // 账号登录态节点可点击跳转到「账号与设置」页
+  const loginSvg = svg.match(/<g id="node-login"[\s\S]*?<\/g>/);
+  const loginLabel = loginSvg && (loginSvg[0].match(/data-node-label="([^"]*)"/) || [])[1];
+  const loginSub = loginSvg && (loginSvg[0].match(/data-node-sublabel="([^"]*)"/) || [])[1];
+  loginLabel === '账号登录态' && loginSub && /点击/.test(loginSub)
+    ? ok('全流程图节点：账号登录态（可点击，副标题：' + loginSub + '）') : bad('全流程图缺可点击的「账号登录态」节点：' + loginLabel + ' / ' + loginSub);
   clientSrc.includes('FLOW_NODE_NAV') && /goal: "goals"/.test(clientSrc) && /rules: "rules"/.test(clientSrc)
-    && /talk: "talk"/.test(clientSrc) && clientSrc.includes('FLOW_NODE_NAV[d.nodeId]')
+    && /talk: "talk"/.test(clientSrc) && /login: "settings"/.test(clientSrc) && clientSrc.includes('FLOW_NODE_NAV[d.nodeId]')
     && clientSrc.includes('FLOW_NODE_NAV[node.getAttribute')
-    ? ok('点击目标录入 / 判断标准 / 开场话术节点跳转到对应页面') : bad('全流程页缺节点点击跳转映射');
+    ? ok('点击目标录入 / 判断标准 / 开场话术 / 账号登录态节点跳转到对应页面') : bad('全流程页缺节点点击跳转映射');
   const apiSrc = fs.readFileSync(path.join(ROOT, 'lib/api.js'), 'utf8');
   apiSrc.includes("PREFIX + '/goals'") ? ok('API：/api/leadgen/goals') : bad('lib/api.js 缺 /goals 路由');
   const storeSrc = fs.readFileSync(path.join(ROOT, 'lib/store.js'), 'utf8');

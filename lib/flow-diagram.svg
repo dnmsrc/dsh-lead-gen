@@ -395,8 +395,8 @@
           <text data-detail="context" x="487" y="255" class="t-muted" font-size="8" text-anchor="middle">回复模板 · 点击打开</text>
         </g>
 
-        <g id="node-login" data-node-id="login" data-node-label="账号登录态" tabindex="0" role="button" aria-label="聚焦账号登录态，扫码一次 · 约 20 天有效, 输入" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="扫码一次 · 约 20 天有效" data-node-context="输入" data-state="idle">
-          <title>账号登录态 · 扫码一次 · 约 20 天有效 · 输入</title>
+        <g id="node-login" data-node-id="login" data-node-label="账号登录态" tabindex="0" role="button" aria-label="聚焦账号登录态，账号与设置 · 点击打开, 输入" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="账号与设置 · 点击打开" data-node-context="输入" data-state="idle">
+          <title>账号登录态 · 账号与设置 · 点击打开 · 输入</title>
           <rect x="594" y="217" width="150" height="52" rx="8" class="c-mask"/>
           <rect x="594" y="217" width="150" height="52" rx="8" class="c-node" data-animate="node" style="--step:12" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-frontend" transform="translate(600 223) scale(0.6875)">
@@ -404,7 +404,7 @@
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="669" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">账号登录态</text>
-          <text data-detail="context" x="669" y="255" class="t-muted" font-size="8" text-anchor="middle">扫码一次 · 约 20 天有效</text>
+          <text data-detail="context" x="669" y="255" class="t-muted" font-size="8" text-anchor="middle">账号与设置 · 点击打开</text>
         </g>
 
         <g id="node-find" data-node-id="find" data-node-label="找视频" tabindex="0" role="button" aria-label="聚焦找视频，Fn1 按目标找候选, 动作" aria-pressed="false" data-node-kind="external" data-node-sublabel="Fn1 按目标找候选" data-node-context="动作" data-state="idle">
