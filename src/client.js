@@ -577,6 +577,13 @@ export function createPlugin(require) {
       var loginInfo = nodes.login || {};
       var loginText = loginInfo.status === "done" && loginInfo.note ? loginInfo.note + " · 点击打开" : "";
       flowSetNodeSub(svg, "login", loginText);
+      // 「抓评论并分类」节点：自动推进进行中 / 出错时把进度写到副标题上
+      var fetchInfo = nodes.fetch || {};
+      if ((fetchInfo.status === "running" || fetchInfo.status === "error") && fetchInfo.note) {
+        var fetchNote = String(fetchInfo.note);
+        if (fetchNote.length > 22) fetchNote = fetchNote.slice(0, 21) + "…";
+        flowSetNodeSub(svg, "fetch", fetchNote);
+      } else flowSetNodeSub(svg, "fetch", "");
       flowSetApprovalLane(svg, allOff);
       return allOff;
     }
@@ -586,7 +593,7 @@ export function createPlugin(require) {
       var sid = props.sid;
       var st = React.useState({ text: "", error: "", loading: true });
       var box = st[0]; var setBox = st[1];
-      var ss = React.useState({ nodes: {}, gates: {}, note: "" });
+      var ss = React.useState({ nodes: {}, gates: {}, run: null, note: "" });
       var status = ss[0]; var setStatus = ss[1];
       var zs = React.useState(100);
       var zoomPct = zs[0]; var setZoomPct = zs[1];
@@ -628,8 +635,8 @@ export function createPlugin(require) {
         function load() {
           if (document.hidden) return;
           apiGet("/api/leadgen/flow-status", sid)
-            .then(function (d) { if (alive) setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, note: "" }); })
-            .catch(function (e) { if (alive) setStatus({ nodes: {}, gates: {}, note: String(e.message || e) }); });
+            .then(function (d) { if (alive) setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, run: d.run || null, note: "" }); })
+            .catch(function (e) { if (alive) setStatus({ nodes: {}, gates: {}, run: null, note: String(e.message || e) }); });
         }
         load();
         var t = setInterval(load, 5000);
@@ -792,7 +799,7 @@ export function createPlugin(require) {
         apiPost("/api/leadgen/runs/approve", sid, {})
           .then(function () {
             setGateDlg(null);
-            return apiGet("/api/leadgen/flow-status", sid).then(function (d) { setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, note: "" }); });
+            return apiGet("/api/leadgen/flow-status", sid).then(function (d) { setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, run: d.run || null, note: "" }); });
           })
           .catch(function (e) { setGateDlg(function (o) { return o ? Object.assign({}, o, { busy: false, err: "通过审核失败：" + String(e.message || e) }) : o; }); });
       }
@@ -814,25 +821,28 @@ export function createPlugin(require) {
               var gates = {};
               for (var k in (old.gates || {})) gates[k] = old.gates[k];
               gates[key] = { enabled: next };
-              return { nodes: old.nodes || {}, gates: gates, note: old.note || "" };
+              return { nodes: old.nodes || {}, gates: gates, run: old.run || null, note: old.note || "" };
             });
             return apiGet("/api/leadgen/flow-status", sid)
-              .then(function (d) { setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, note: "" }); })
+              .then(function (d) { setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, run: d.run || null, note: "" }); })
               .catch(function () { /* 保留本地状态，下一轮轮询会纠正 */ });
           })
           .catch(function (e) {
-            setStatus(function (old) { return { nodes: old.nodes || {}, gates: old.gates || {}, note: "切换失败：" + String(e.message || e) }; });
+            setStatus(function (old) { return { nodes: old.nodes || {}, gates: old.gates || {}, run: old.run || null, note: "切换失败：" + String(e.message || e) }; });
           })
           .then(function () { setToggling(""); });
       }
 
       if (box.loading) return h("div", { className: "lg-muted" }, "读取流程图…");
       if (box.error) return h("div", { className: "lg-note is-err" }, "流程图读取失败：" + box.error);
+      var run = status.run || null;
+      var runText = run && run.message ? String(run.message) : "";
+      var headText = status.note ? status.note : (runText || "审核开：停在节点等你确认 · 审核关：AI 过一遍，直接连到下一步");
       return h("div", { className: "lgd-flow", ref: boxRef },
         h("div", { className: "lgd-head" },
           h("div", { className: "lgd-head-t" },
             h("b", null, "全流程"),
-            h("span", null, status.note ? status.note : "审核开：停在节点等你确认 · 审核关：AI 过一遍，直接连到下一步")
+            h("span", null, headText)
           ),
           h("div", { className: "lgd-gates", role: "group", "aria-label": "审核节点开关" },
             h("em", null, "审核"),
@@ -884,7 +894,7 @@ export function createPlugin(require) {
             h("div", { style: { fontSize: "13px", lineHeight: 1.6 } },
               (status.nodes.reviewVideo && status.nodes.reviewVideo.note) ? String(status.nodes.reviewVideo.note) : "等待你审核候选视频"),
             h("div", { className: "lg-muted", style: { fontSize: "12px", lineHeight: 1.6 } },
-              "「通过审核」：未标记不通过的候选按默认通过处理，流程继续；「前往审核」：到「抓取结果」逐条审核（默认通过，不通过需填理由）。"),
+              "「通过审核」：未标记不通过的候选按默认通过处理，随后自动开始下一个节点（抓评论并分类 Fn2），直到完成或停在下一个需要你审核的节点；「前往审核」：到「抓取结果」逐条审核（默认通过，不通过需填理由）。"),
             gateDlg.err ? h("div", { className: "lg-note is-err" }, gateDlg.err) : null
           ) : null
         )

@@ -215,6 +215,22 @@ if (!fs.existsSync(flowSvg)) {
     ? ok('lead_gen_review_feedback：下一轮找视频前读取人工审核沉淀') : bad('tools.js 缺审核沉淀工具');
   fs.readFileSync(path.join(ROOT, 'skills/douyin-comments/SKILL.md'), 'utf8').includes('lead_gen_review_feedback')
     ? ok('SKILL.md 说明了审核回流闭环') : bad('SKILL.md 未说明审核回流');
+
+  // 审核通过后自动推进下一个节点（flow-runner）：通过审核 → Fn2 抓评论并分类 → 停在下一个待审闸门
+  fs.existsSync(path.join(ROOT, 'lib/flow-runner.js')) ? ok('lib/flow-runner.js（审核通过后自动推进）') : bad('缺少 lib/flow-runner.js');
+  fs.existsSync(path.join(ROOT, 'scripts/selftest-advance.mjs')) ? ok('scripts/selftest-advance.mjs') : bad('缺少 scripts/selftest-advance.mjs');
+  apiSrc.includes('startAdvance') && apiSrc.includes('ensureAdvance') && apiSrc.includes('flowRunState')
+    ? ok('API：通过审核后自动推进下一个节点（/runs/approve 调 startAdvance；flow-status 带 run 并自愈）') : bad('lib/api.js 未接入自动推进');
+  const runnerSrc = fs.readFileSync(path.join(ROOT, 'lib/flow-runner.js'), 'utf8');
+  runnerSrc.includes("path.join(PKG_DIR, 'bin', 'batch.mjs')") && runnerSrc.includes('waiting_review') && runnerSrc.includes('pendingUrls')
+    ? ok('flow-runner：Fn2 走 batch.mjs，已抓过的跳过，停在下一个待审闸门') : bad('flow-runner 结构不对');
+  const fsSrc2 = fs.readFileSync(path.join(ROOT, 'lib/flow-status.js'), 'utf8');
+  fsSrc2.includes('runtime.runner') && fsSrc2.includes("run.node === 'fetch'")
+    ? ok('flow-status：自动推进中的抓取节点显示 running，跑完再显示待审') : bad('flow-status 未接入自动推进状态');
+  clientSrc.includes('runText') && clientSrc.includes('run: d.run || null') && clientSrc.includes('自动开始下一个节点')
+    ? ok('全流程页：顶部显示自动推进进度，弹窗说明通过审核后自动继续') : bad('前端缺自动推进展示');
+  bundleTextDecoded.includes('自动开始下一个节点') && bundleTextDecoded.includes('抓评论并分类 Fn2')
+    ? ok('客户端 bundle 已包含自动推进说明') : bad('lib/client.js 未重新构建（缺自动推进说明）');
 }
 
 console.log(fails.length ? '\n[selfcheck] 失败 ' + fails.length + ' 项' : '\n[selfcheck] 全部通过');
