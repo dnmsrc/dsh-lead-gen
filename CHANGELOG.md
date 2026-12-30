@@ -1,5 +1,14 @@
 # 更新记录
 
+## 0.7.11 — 2026-12-30
+
+人工审核理由回流：不通过的理由进入下一轮 Fn1 筛选（此前只用于本批剔除与留档，不会影响下一轮）。
+
+- **沉淀**：新增 `skills/douyin-comments/lib/review-feedback.mjs` —— 从人工审核结论（`result.json` / `human.json`，只认人工，AI 建议不算）按目标聚合出 `产出/_state/reviews/fn1/feedback.json`：不通过示例（标题 + 理由，标题去重、新→旧最多 8 条）、各关键词的通过 / 拒绝统计与拒绝率。`video-review.js` 的逐条「审核」与整批「通过审核」后自动刷新。
+- **下一轮自动带上**：`pipeline.mjs` 生成下一轮 Fn1 审核队列时，把该目标的人工不通过示例并入队列 `examples`；`review.mjs prompt`（单队列与多队列）都会输出「人工判断过的示例（含理由）」，AI 预筛 / 审核按人工纠偏过的口径判断。`learn` 的 fn1 建议也带出不通过理由（`excludeExamples`）。
+- **可读工具**：新增 `lead_gen_review_feedback`（只读，按本次目标返回不通过示例 + 理由、关键词通过率）；`lead_gen_find` 描述提示下一轮前先读它，用来调整关键词与判据。`SKILL.md` 写明回流闭环。
+- **测试**：`selftest-video-review` 增加 feedback 沉淀 / 目标隔离 / 示例合并 / 自动刷新 / learn 带出理由断言；`selftest-tools` 增加第 7 个工具与真实读写断言（27 项）；`selfcheck` 增加回流链路断言。
+
 ## 0.7.10 — 2026-12-29
 
 接口响应统一解析：非 JSON 响应给出可读提示，不再只抛 JSON 解析异常。

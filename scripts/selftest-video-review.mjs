@@ -13,6 +13,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { decide, approve, readDecisions, latestStamps } from '../lib/video-review.js';
 import { readGate } from '../lib/flow-status.js';
+import { buildFeedback, writeFeedback, readFeedback, feedbackFor, feedbackExamples } from '../skills/douyin-comments/lib/review-feedback.mjs';
+import { learnFrom } from '../skills/douyin-comments/lib/review.mjs';
 
 const fails = [];
 const ok = (m) => console.log('  OK   ' + m);
@@ -24,11 +26,11 @@ try {
   fs.mkdirSync(dir, { recursive: true });
   const stamp = '20261229120000.g1';
   const items = [
-    { i: 1, id: 'a', desc: '甲', url: 'https://www.douyin.com/video/a' },
-    { i: 2, id: 'b', desc: '乙', url: 'https://www.douyin.com/video/b' },
-    { i: 3, id: 'c', desc: '丙', url: 'https://www.douyin.com/video/c' },
+    { i: 1, id: 'a', desc: '甲', url: 'https://www.douyin.com/video/a', kw: '土木转行' },
+    { i: 2, id: 'b', desc: '乙', url: 'https://www.douyin.com/video/b', kw: '土木跑路' },
+    { i: 3, id: 'c', desc: '丙', url: 'https://www.douyin.com/video/c', kw: '土木跑路' },
   ];
-  fs.writeFileSync(path.join(dir, stamp + '.queue.json'), JSON.stringify({ point: 'fn1', stamp, total: 3, items }));
+  fs.writeFileSync(path.join(dir, stamp + '.queue.json'), JSON.stringify({ point: 'fn1', stamp, goalId: 'g1', goalText: '找到土木行业有转行想法的人', total: 3, items }));
   // 旧批次：不应再卡住闸门
   fs.writeFileSync(path.join(dir, '20261228120000.g1.queue.json'), JSON.stringify({ point: 'fn1', stamp: '20261228120000.g1', total: 1, items: [{ i: 1, url: 'u0' }] }));
 
@@ -70,6 +72,34 @@ try {
   // 改成通过 → 回到默认通过
   decide(tmp, { stamp, i: 2, keep: true });
   JSON.parse(fs.readFileSync(path.join(dir, stamp + '.applied.json'), 'utf8')).stats.kept === 2 ? ok('改回通过：applied.json 同步恢复') : bad('改回通过后 applied.json 没恢复');
+
+  // 4. 人工审核回流：不通过理由 → feedback.json（按目标聚合）→ 下一轮示例
+  const fbFile = path.join(dir, 'feedback.json');
+  !fs.existsSync(fbFile) ? bad('feedback.json 没有生成') : ok('审核后自动生成 feedback.json');
+  const fb = readFeedback(path.join(tmp, '产出', '_state'));
+  const key = '找到土木行业有转行想法的人';
+  const g = fb.goals && fb.goals[key];
+  g && g.reviewed === 3 && g.dropped === 1 && g.examples.length === 1 && g.examples[0].desc === '丙' && g.examples[0].why === '重复内容'
+    ? ok('feedback：不通过理由按目标沉淀（示例带理由）') : bad('feedback 不通过示例不对：' + JSON.stringify(g || null));
+  const kw = g && (g.keywords || []).find((x) => x.kw === '土木跑路');
+  kw && kw.keep === 1 && kw.drop === 1 && kw.dropRate === 0.5 ? ok('feedback：关键词通过 / 拒绝统计（土木跑路 1/1，拒绝率 0.5）') : bad('feedback 关键词统计不对：' + JSON.stringify(g && g.keywords));
+  feedbackFor(fb, { goalId: 'g1', goalText: key }).reviewed === 3 ? ok('feedbackFor：按目标文本匹配') : bad('feedbackFor 目标文本没匹配上');
+  feedbackFor(fb, { goalId: 'g2', goalText: '找到电气行业想要转行的人' }).reviewed === 0 ? ok('feedbackFor：不跨目标混用') : bad('feedbackFor 把别的目标的经验混进来了');
+  const merged = feedbackExamples(fb, { goalId: 'g1', goalText: key }, [{ keep: true, desc: '配置里的示例', why: '人工维护' }]);
+  merged.length === 2 && merged[0].keep === true && merged[1].keep === false && merged[1].why === '重复内容'
+    ? ok('feedbackExamples：配置示例 + 人工不通过沉淀（keep:false + why）') : bad('feedbackExamples 合并结果不对：' + JSON.stringify(merged));
+  decide(tmp, { stamp, i: 1, keep: false, why: '只有行业词，没有转行诉求' });
+  const fb2 = JSON.parse(fs.readFileSync(fbFile, 'utf8'));
+  const g2 = fb2.goals[key];
+  g2.examples.length === 2 && g2.dropped === 2 && g2.examples.some((e) => e.why === '只有行业词，没有转行诉求')
+    ? ok('逐条审核后 feedback.json 自动刷新（新→旧保留两条理由）') : bad('逐条审核后 feedback.json 没刷新：' + JSON.stringify(g2));
+  writeFeedback(path.join(tmp, '产出', '_state'));
+  buildFeedback(path.join(tmp, '产出', '_state')).total.dropped === 2 ? ok('buildFeedback / writeFeedback 可重复调用') : bad('buildFeedback 结果不稳定');
+  // learn 建议也带出人工不通过的理由（不再只看标题词频）
+  const q3 = JSON.parse(fs.readFileSync(path.join(dir, stamp + '.queue.json'), 'utf8'));
+  const r3 = JSON.parse(fs.readFileSync(path.join(dir, stamp + '.result.json'), 'utf8'));
+  const sg = learnFrom(q3, r3, { cfg: { learn: { minSamples: 1 } } });
+  (sg.excludeExamples || []).some((e) => e.why === '只有行业词，没有转行诉求') ? ok('learn 建议带出不通过理由（excludeExamples）') : bad('learn 建议没有带出理由：' + JSON.stringify(sg.excludeExamples || []));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

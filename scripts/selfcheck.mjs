@@ -29,7 +29,7 @@ fs.existsSync(path.join(ROOT, 'skills/douyin-comments/profiles/example.json')) ?
 
 // 插件注册的工具必须齐全：只有 status/classify 说明抓取能力没接上
 const toolsSrc = fs.readFileSync(path.join(ROOT, 'lib/tools.js'), 'utf8');
-for (const n of ['lead_gen_status', 'lead_gen_classify', 'lead_gen_fetch', 'lead_gen_batch', 'lead_gen_goals', 'lead_gen_find']) {
+for (const n of ['lead_gen_status', 'lead_gen_classify', 'lead_gen_fetch', 'lead_gen_batch', 'lead_gen_goals', 'lead_gen_find', 'lead_gen_review_feedback']) {
   toolsSrc.includes("'" + n + "'") ? ok('注册工具 ' + n) : bad('lib/tools.js 缺少工具 ' + n);
 }
 fs.existsSync(path.join(ROOT, 'scripts/selftest-tools.mjs')) ? ok('scripts/selftest-tools.mjs') : bad('缺少 scripts/selftest-tools.mjs');
@@ -38,6 +38,7 @@ fs.existsSync(path.join(ROOT, 'scripts/selftest-flow.mjs')) ? ok('scripts/selfte
 fs.existsSync(path.join(ROOT, 'scripts/selftest-goals.mjs')) ? ok('scripts/selftest-goals.mjs') : bad('缺少 scripts/selftest-goals.mjs');
 const idxSrc = fs.readFileSync(path.join(ROOT, 'lib/index.js'), 'utf8');
 idxSrc.includes('ensureSkillInstalled') ? ok('apply 会同步技能') : bad('lib/index.js 未调用 ensureSkillInstalled');
+idxSrc.includes('reviewFeedbackTool()') ? ok('lib/index.js 注册了 lead_gen_review_feedback') : bad('lib/index.js 未注册 lead_gen_review_feedback');
 
 // 全流程页用的流程图资产：由 scripts/build-flow.mjs 从 docs/diagrams/用户流程节点图.html 生成。
 // 少了它全流程页会直接报错，所以必须进自检。
@@ -185,6 +186,24 @@ if (!fs.existsSync(flowSvg)) {
   clientSrc.includes('function readApiResponse(r)') && clientSrc.includes('重启一次 DSH 桌面端后再试')
     && bundleTextDecoded.includes('接口返回异常（HTTP ') && bundleTextDecoded.includes('重启一次 DSH 桌面端后再试')
     ? ok('接口响应统一解析：非 JSON 响应给出可读提示（含旧宿主 404 的引导）') : bad('readApiResponse 未接入或 bundle 未重建');
+
+  // 人工审核回流：不通过理由 → feedback.json → 下一轮 Fn1 审核队列 examples + 只读工具
+  fs.existsSync(path.join(ROOT, 'skills/douyin-comments/lib/review-feedback.mjs'))
+    ? ok('skills/douyin-comments/lib/review-feedback.mjs（人工审核沉淀）') : bad('缺少 review-feedback.mjs');
+  const vrSrc = fs.readFileSync(path.join(ROOT, 'lib/video-review.js'), 'utf8');
+  vrSrc.includes('writeFeedback') && (vrSrc.match(/refreshFeedback\(cwd\)/g) || []).length >= 2
+    ? ok('video-review：逐条审核 / 通过审核后自动刷新 feedback.json') : bad('video-review 未在审核后刷新 feedback');
+  const pipeSrc = fs.readFileSync(path.join(ROOT, 'skills/douyin-comments/lib/pipeline.mjs'), 'utf8');
+  pipeSrc.includes('feedbackExamples(fb') && pipeSrc.includes('examples') && /feedbackExamples:\s*usedFeedback/.test(pipeSrc)
+    ? ok('pipeline：下一轮 Fn1 审核队列自动并入人工不通过示例') : bad('pipeline 未把人工审核沉淀并入下一轮队列');
+  const promptSrc = fs.readFileSync(path.join(ROOT, 'skills/douyin-comments/bin/review.mjs'), 'utf8');
+  (promptSrc.match(/【人工判断过的示例】/g) || []).length >= 2
+    ? ok('review prompt：单队列与多队列都输出人工示例（含理由）') : bad('review prompt 多队列分支缺人工示例输出');
+  const toolsSrc2 = fs.readFileSync(path.join(ROOT, 'lib/tools.js'), 'utf8');
+  toolsSrc2.includes('lead_gen_review_feedback') && toolsSrc2.includes('不通过的理由')
+    ? ok('lead_gen_review_feedback：下一轮找视频前读取人工审核沉淀') : bad('tools.js 缺审核沉淀工具');
+  fs.readFileSync(path.join(ROOT, 'skills/douyin-comments/SKILL.md'), 'utf8').includes('lead_gen_review_feedback')
+    ? ok('SKILL.md 说明了审核回流闭环') : bad('SKILL.md 未说明审核回流');
 }
 
 console.log(fails.length ? '\n[selfcheck] 失败 ' + fails.length + ' 项' : '\n[selfcheck] 全部通过');

@@ -206,12 +206,16 @@ export function learnFrom(queue, result, opts) {
   const dA = {};
   let kn = 0;
   let dn = 0;
+  const dropReasons = [];
   const bump = (m, k) => { if (k) m[k] = (m[k] || 0) + 1; };
   for (const it of queue.items || []) {
     const r = byI.get(Number(it.i));
     if (!r) continue;
     const keep = !!r.keep;
     if (keep) kn++; else dn++;
+    if (!keep && String(r.why || '').trim()) {
+      dropReasons.push({ desc: String(it.desc || '').slice(0, 80), why: String(r.why).trim(), kw: String(it.kw || '') });
+    }
     const tags = it.tags || [];
     const words = String(it.desc || '').split(/[\s#,.，。！!？?、]+/).filter((x) => x.length >= 2 && x.length <= 8);
     bump(keep ? kA : dA, String(it.author || '').trim());
@@ -248,6 +252,8 @@ export function learnFrom(queue, result, opts) {
     excludeWords: exclude(words),
     includeTags: include(tags),
     includeWords: include(words),
+    // 人工不通过时写的理由（原文 + 标题 + 关键词）：learn 不再只统计标题词，理由也一并带出
+    excludeExamples: dropReasons.slice(0, 20),
     note: kn + dn < minSamples ? '样本不足 ' + minSamples + ' 条，建议先积累再改规则' : '',
     method: '按 keep 率-drop 率 排序，绝对次数只作为样本量参考',
   };

@@ -76,6 +76,11 @@ if (cmd === 'status') {
       lines.push('');
       lines.push('【判定标准】');
       lines.push(q.criteria || '(未配置 criteria)');
+      if ((q.examples || []).length) {
+        lines.push('');
+        lines.push('【人工判断过的示例】');
+        for (const e of q.examples.slice(0, 20)) lines.push('- ' + (e.keep ? '【保留】' : '【排除】') + '：' + e.desc + '　理由：' + e.why);
+      }
       lines.push('');
       lines.push('【待审清单】');
       for (const it of q.items) {

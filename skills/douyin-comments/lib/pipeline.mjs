@@ -23,6 +23,7 @@ import { openSession } from './flow.mjs';
 import { searchVideos, HOME } from './search.mjs';
 import { loadAuditConfig } from './audit.mjs';
 import { loadReviewConfig, pointEnabled, buildQueue } from './review.mjs';
+import { buildFeedback, feedbackExamples } from './review-feedback.mjs';
 import { UA } from './douyin.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
@@ -218,13 +219,20 @@ async function runPlan(ctx) {
 
   // 审核闸门：每个目标一份待审清单（判据用该目标的 criteria），开关关掉就不建
   if (fn1On) {
+    // 人工审核回流：把上一轮「不通过」的示例（标题 + 理由）并入本轮审核队列的 examples，
+    // AI 预筛 / 审核 prompt 会带上它们，下一轮判断就按人工纠偏过的口径来。
+    const fb = buildFeedback(stateDir);
+    const baseExamples = Array.isArray(rcfg.fn1.examples) ? rcfg.fn1.examples : [];
+    const examples = feedbackExamples(fb, { goalId: plan.goalId, goalText: plan.goalText }, baseExamples);
+    const usedFeedback = examples.length - Math.min(baseExamples.length, examples.length);
     const q = buildQueue(stateDir, 'fn1', stamp, kept.map((v, i) => ({
       i: i + 1, id: v.id, desc: v.desc, author: v.author, cmt: v.cmt, tags: v.tags, url: v.url,
       kw: v.kw || '', goalId: plan.goalId,
-    })), { ...rcfg, fn1: { ...rcfg.fn1, criteria: plan.criteria || rcfg.fn1.criteria } },
+    })), { ...rcfg, fn1: { ...rcfg.fn1, criteria: plan.criteria || rcfg.fn1.criteria, examples } },
     { goalId: plan.goalId, goalText: plan.goalText, keywords: plan.keywords });
-    out.review = { mode: rcfg.fn1.mode, queueFile: q.file, total: kept.length, stamp };
+    out.review = { mode: rcfg.fn1.mode, queueFile: q.file, total: kept.length, stamp, feedbackExamples: usedFeedback };
     log('[' + tag + '] 审核已开启（' + rcfg.fn1.mode + '）：待审', kept.length, '条 →', q.file);
+    if (usedFeedback > 0) log('[' + tag + '] 已并入人工审核沉淀示例', usedFeedback, '条（上一轮不通过的理由）');
     log('  审核结论写回后执行: node bin/review.mjs apply --point fn1 --stamp', stamp);
   }
 

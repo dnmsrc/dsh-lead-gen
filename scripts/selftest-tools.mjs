@@ -25,8 +25,8 @@ console.log('[selftest-tools] 插件工具契约自检');
 const registered = [];
 apply({ tools: { register: (t) => registered.push(t) } });
 const names = registered.map((t) => t.name);
-const want = ['lead_gen_status', 'lead_gen_classify', 'lead_gen_fetch', 'lead_gen_batch', 'lead_gen_goals', 'lead_gen_find'];
-check(registered.length === 6, '注册 6 个工具（实际 ' + registered.length + '）');
+const want = ['lead_gen_status', 'lead_gen_classify', 'lead_gen_fetch', 'lead_gen_batch', 'lead_gen_goals', 'lead_gen_find', 'lead_gen_review_feedback'];
+check(registered.length === 7, '注册 7 个工具（实际 ' + registered.length + '）');
 for (const n of want) check(names.includes(n), '含工具 ' + n);
 for (const t of registered) {
   const good = t.name && t.description && t.parameters && t.output && t.output.schema && typeof t.execute === 'function';
@@ -105,6 +105,24 @@ try {
   const empty = fs.mkdtempSync(path.join(tmp, 'empty-'));
   const fe = JSON.parse(await ft.execute({}, { agent: { session: { id: 'session-selftest', header: { cwd: empty } } } }));
   check(fe.ok === false && fe.stage === 'input', 'lead_gen_find 没有目标时直接拒绝（不启动浏览器）');
+
+  // 7. 人工审核沉淀工具：按目标返回不通过示例与理由、关键词通过率（只读本地文件）
+  const rft = registered.find((t) => t.name === 'lead_gen_review_feedback');
+  const fbDir = path.join(tmp, '产出', '_state', 'reviews', 'fn1');
+  fs.mkdirSync(fbDir, { recursive: true });
+  fs.writeFileSync(path.join(fbDir, '20261230100000.g1.queue.json'), JSON.stringify({
+    point: 'fn1', stamp: '20261230100000.g1', goalId: g4.goals[0].id, goalText: g4.goals[0].text, total: 2,
+    items: [{ i: 1, desc: '土木人转行记录', kw: '土木转行', url: 'u1' }, { i: 2, desc: '培训机构招生', kw: '土木转行', url: 'u2' }],
+  }));
+  fs.writeFileSync(path.join(fbDir, '20261230100000.g1.result.json'), JSON.stringify({
+    point: 'fn1', stamp: '20261230100000.g1', reviewedBy: 'user', items: [{ i: 1, keep: true, why: '' }, { i: 2, keep: false, why: '招生广告，没有真实诉求' }],
+  }));
+  const rf = JSON.parse(await rft.execute({}, exec));
+  const rg = rf.ok && rf.goals && rf.goals.find((x) => x.goalId === g4.goals[0].id);
+  check(!!rg && rg.examples.length === 1 && rg.examples[0].why === '招生广告，没有真实诉求', 'lead_gen_review_feedback 返回不通过示例 + 理由');
+  check(!!rg && rg.keywords.length === 1 && rg.keywords[0].kw === '土木转行' && rg.keywords[0].drop === 1 && rg.keywords[0].keep === 1, 'lead_gen_review_feedback 返回关键词通过 / 拒绝统计');
+  const rf2 = JSON.parse(await rft.execute({}, {}));
+  check(rf2.ok === false, 'lead_gen_review_feedback 缺少会话上下文时返回错误而不是抛异常');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
