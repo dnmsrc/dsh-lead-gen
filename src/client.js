@@ -1832,10 +1832,17 @@ export function createPlugin(require) {
             review.keep ? null : h("label", { style: { display: "flex", flexDirection: "column", gap: "6px" } },
               h("span", { style: { fontSize: "12.5px", fontWeight: 600 } }, "审核不通过的理由", h("em", { style: { color: "#dc2626", fontStyle: "normal", marginLeft: "2px" } }, "*")),
               h(Input.TextArea, {
-                value: review.why, autoSize: { minRows: 3, maxRows: 6 }, maxLength: 300, showCount: true,
-                placeholder: "填写审核不通过的理由",
+                value: review.why, autoSize: { minRows: 3, maxRows: 6 }, maxLength: 300,
+                placeholder: "格式：【原因类别】具体哪里不符｜我要的是什么\n示例：【内容不符】拍的是大学生工地日常，没提电气专业或求职｜我要找电气应届生找工作/招聘的视频",
                 onChange: function (e) { setReview(function (o) { return o ? Object.assign({}, o, { why: e.target.value, err: "" }) : o; }); }
-              })
+              }),
+              // 计数器自己做：antd 的 showCount 在 autoSize 下会掉到框外压住提示文字
+              h("span", { style: { display: "flex", alignItems: "flex-start", gap: "10px" } },
+                h("span", { style: { flex: "1", minWidth: 0, fontSize: "12px", color: "var(--lg-muted)", lineHeight: 1.5 } },
+                  "写清具体依据，别只写「不喜欢」；这条理由会作为反面示例带给下一轮 AI 筛选（仅本目标）。常用类别：内容不符 / 人群不符 / 信息不足 / 广告营销 / 低质。"),
+                h("span", { style: { flex: "none", fontSize: "12px", color: "var(--lg-muted)", lineHeight: 1.5, fontVariantNumeric: "tabular-nums" } },
+                  String((review.why || "").length) + " / 300")
+              )
             ),
             review.err ? h("div", { className: "lg-note is-err" }, review.err) : null
           ) : null

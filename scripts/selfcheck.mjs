@@ -182,6 +182,13 @@ if (!fs.existsSync(flowSvg)) {
   const bundleTextDecoded = bundleText.replace(/\\u([0-9a-fA-F]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
   bundleTextDecoded.includes('审核不通过的理由') && bundleTextDecoded.includes('/runs/review') && bundleTextDecoded.includes('/runs/approve') && bundleTextDecoded.includes('前往审核')
     ? ok('客户端 bundle 已包含审核弹窗与流程弹窗') : bad('lib/client.js 未重新构建（缺审核弹窗）');
+  // 不通过理由输入框：给用户格式示例（类别 + 具体哪里不符 + 我要什么），并说明理由会回流下一轮 AI
+  const whyPlaceholder = '格式：【原因类别】具体哪里不符｜我要的是什么';
+  const whyHint = '这条理由会作为反面示例带给下一轮 AI 筛选（仅本目标）';
+  clientSrc.includes(whyPlaceholder) && clientSrc.includes('示例：【内容不符】') && clientSrc.includes(whyHint)
+    && bundleTextDecoded.includes(whyPlaceholder) && bundleTextDecoded.includes(whyHint)
+    ? ok('审核弹窗：理由框有格式示例 placeholder + 回流说明，bundle 已同步')
+    : bad('审核弹窗理由框缺格式示例 placeholder / 回流说明，或 bundle 未重建');
   // 接口返回非 JSON（例如旧宿主 404 纯文本 "not found"）时给出可读提示，而不是 JSON 解析异常
   clientSrc.includes('function readApiResponse(r)') && clientSrc.includes('重启一次 DSH 桌面端后再试')
     && bundleTextDecoded.includes('接口返回异常（HTTP ') && bundleTextDecoded.includes('重启一次 DSH 桌面端后再试')
