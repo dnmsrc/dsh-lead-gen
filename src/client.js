@@ -1727,19 +1727,29 @@ export function createPlugin(require) {
       var ps = React.useState(1); var page = ps[0]; var setPage = ps[1];
       var zs = React.useState(20); var pageSize = zs[0]; var setPageSize = zs[1];
       var rv = React.useState(null); var review = rv[0]; var setReview = rv[1];
-      // 打开审核弹窗：状态默认「通过」；已经审过的按上次结论回填
+      // 打开「不通过」弹窗：只填理由；已经标记过不通过的，回填上次写的理由
       function openReview(r) {
         var d = r.decision;
-        setReview({ row: r, keep: !(d && d.keep === false), why: (d && d.why) || "", err: "", busy: false });
+        setReview({ row: r, why: (d && d.why) || "", err: "", busy: false });
       }
       function saveReview() {
         var s = review;
         if (!s || s.busy) return;
-        var keep = s.keep !== false;
         var why = String(s.why || "").trim();
-        if (!keep && !why) { setReview(Object.assign({}, s, { err: "审核不通过时必须填写理由" })); return; }
+        if (!why) { setReview(Object.assign({}, s, { err: "审核不通过时必须填写理由" })); return; }
         setReview(Object.assign({}, s, { busy: true, err: "" }));
-        apiPost("/api/leadgen/runs/review", props.sid, { stamp: run.stamp, i: s.row.i, keep: keep, why: keep ? "" : why })
+        apiPost("/api/leadgen/runs/review", props.sid, { stamp: run.stamp, i: s.row.i, keep: false, why: why })
+          .then(function () { setReview(null); if (props.onChanged) props.onChanged(); })
+          .catch(function (e) {
+            setReview(function (o) { return o ? Object.assign({}, o, { busy: false, err: "保存失败：" + String(e.message || e) }) : o; });
+          });
+      }
+      // 撤销「不通过」：改回默认的「通过」（只有已标记不通过的行才会出现这个入口）
+      function restorePass() {
+        var s = review;
+        if (!s || s.busy) return;
+        setReview(Object.assign({}, s, { busy: true, err: "" }));
+        apiPost("/api/leadgen/runs/review", props.sid, { stamp: run.stamp, i: s.row.i, keep: true, why: "" })
           .then(function () { setReview(null); if (props.onChanged) props.onChanged(); })
           .catch(function (e) {
             setReview(function (o) { return o ? Object.assign({}, o, { busy: false, err: "保存失败：" + String(e.message || e) }) : o; });
@@ -1782,7 +1792,7 @@ export function createPlugin(require) {
           } },
         { title: "操作", key: "op", width: 120, fixed: "right", render: function (t, r) {
             return h("span", { style: { display: "inline-flex", gap: "4px" } },
-              h(Button, { size: "small", type: "primary", onClick: function () { openReview(r); } }, "审核"),
+              h(Button, { size: "small", type: "primary", onClick: function () { openReview(r); } }, "不通过"),
               h(Button, { size: "small", href: r.url, target: "_blank", rel: "noreferrer" }, "抖音"));
           } }
       ];
@@ -1815,21 +1825,20 @@ export function createPlugin(require) {
           locale: { emptyText: h(Empty, { description: "没有符合条件的候选", image: Empty.PRESENTED_IMAGE_SIMPLE }) }
         }),
         h(Modal, {
-          open: !!review, title: "审核", width: 520, okText: "保存", cancelText: "取消",
-          confirmLoading: !!(review && review.busy), maskClosable: false,
-          onOk: saveReview, onCancel: function () { if (!(review && review.busy)) setReview(null); }
+          open: !!review, title: "不通过", width: 520, cancelText: "取消",
+          maskClosable: false,
+          onCancel: function () { if (!(review && review.busy)) setReview(null); },
+          footer: review ? [
+            h(Button, { key: "cancel", disabled: !!review.busy, onClick: function () { setReview(null); } }, "取消"),
+            (review.row.decision && review.row.decision.keep === false)
+              ? h(Button, { key: "pass", disabled: !!review.busy, onClick: restorePass }, "改为通过")
+              : null,
+            h(Button, { key: "save", type: "primary", loading: !!review.busy, onClick: saveReview }, "保存")
+          ] : null
         },
           review ? h("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } },
             h("div", { className: "lg-muted", style: { fontSize: "12.5px", lineHeight: 1.5, wordBreak: "break-word" } }, shortText(review.row.desc, 70) || "（无标题）"),
             h("label", { style: { display: "flex", flexDirection: "column", gap: "6px" } },
-              h("span", { style: { fontSize: "12.5px", fontWeight: 600 } }, "审核状态"),
-              h(Segmented, {
-                value: review.keep ? "pass" : "fail",
-                onChange: function (v) { setReview(function (o) { return o ? Object.assign({}, o, { keep: v === "pass", err: "" }) : o; }); },
-                options: [{ label: "通过", value: "pass" }, { label: "不通过", value: "fail" }]
-              })
-            ),
-            review.keep ? null : h("label", { style: { display: "flex", flexDirection: "column", gap: "6px" } },
               h("span", { style: { fontSize: "12.5px", fontWeight: 600 } }, "审核不通过的理由", h("em", { style: { color: "#dc2626", fontStyle: "normal", marginLeft: "2px" } }, "*")),
               h(Input.TextArea, {
                 value: review.why, autoSize: { minRows: 3, maxRows: 6 }, maxLength: 300,

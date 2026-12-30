@@ -160,13 +160,17 @@ if (!fs.existsSync(flowSvg)) {
     ? ok('开场话术弹窗：生成说明为独立的多行文本框（TextArea，至少 3 行）') : bad('开场话术弹窗：生成说明未使用多行文本框');
   apiSrc.includes('validateTalkPayload') && apiSrc.includes('cleanTalkData(body.payload') ? ok('API：话术新增带服务端校验与归一') : bad('lib/api.js 未接入话术校验');
 
-  // 抓取结果：Fn1 候选表右侧固定「审核」按钮 + 弹窗（默认通过；不通过必须填理由）
+  // 抓取结果：Fn1 候选表右侧固定「不通过」按钮 + 弹窗（只填审核不通过的理由，弹窗里不再有通过/不通过切换）
   const fn1A = clientSrc.indexOf('function Fn1Table(props)');
   const fn1B = clientSrc.indexOf('function Fn1Pane(props)', fn1A);
   const fn1Src = fn1A >= 0 && fn1B > fn1A ? clientSrc.slice(fn1A, fn1B) : '';
-  fn1Src.includes('fixed: "right"') && fn1Src.includes('"审核"') && fn1Src.includes('审核不通过的理由') && fn1Src.includes('审核不通过时必须填写理由')
-    && fn1Src.includes('/api/leadgen/runs/review') && fn1Src.includes('状态默认「通过」')
-    ? ok('抓取结果 Fn1：审核按钮固定在表格右侧，弹窗默认通过 / 不通过必填理由') : bad('抓取结果 Fn1 审核按钮 / 弹窗结构约束未满足');
+  const fn1Modal = fn1Src.slice(fn1Src.indexOf('h(Modal, {'));
+  fn1Src.includes('fixed: "right"') && fn1Src.includes('openReview(r); } }, "不通过"')
+    && fn1Src.includes('审核不通过时必须填写理由') && fn1Src.includes('审核不通过的理由')
+    && fn1Src.includes('/api/leadgen/runs/review') && fn1Src.includes('改为通过')
+    && fn1Modal.indexOf('审核不通过的理由') > 0 && !fn1Modal.includes('Segmented') && !fn1Modal.includes('审核状态')
+    ? ok('抓取结果 Fn1：右侧固定「不通过」按钮，弹窗只保留必填的审核不通过理由（无通过/不通过切换）')
+    : bad('抓取结果 Fn1 不通过按钮 / 弹窗结构约束未满足（应去掉审核状态栏、只保留理由）');
   clientSrc.includes('/api/leadgen/runs/approve') && clientSrc.includes('前往审核') && clientSrc.includes('通过审核')
     && clientSrc.includes('setGateDlg({ busy: false, err: "" })') && /d\.nodeId === "reviewVideo"/.test(clientSrc) && /id === "reviewVideo"/.test(clientSrc)
     ? ok('全流程：点击视频筛选节点弹出「通过审核 / 前往审核」') : bad('全流程视频筛选节点弹窗约束未满足');
