@@ -269,7 +269,7 @@ export function createPlugin(require) {
       ".lgd-sw[aria-pressed=true] i{background:var(--lg-amber)}",
       ".lgd-sw[aria-pressed=true] i::after{transform:translateX(10px)}",
       ".lgd-sw[disabled]{opacity:.5;cursor:progress}",
-      // 手动下一步：用户显式触发推进下一个节点（与自动推进互补）
+      // 下一步：用户显式触发推进下一个节点（与自动推进互补）
       ".lgd-next{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--lg-cyan) 55%,var(--lg-line));background:color-mix(in srgb,var(--lg-cyan) 12%,transparent);color:var(--lg-cyan);font:inherit;font-size:11.5px;line-height:16px;font-weight:600;cursor:pointer;transition:background .16s,opacity .16s}",
       ".lgd-next:hover{background:color-mix(in srgb,var(--lg-cyan) 20%,transparent)}",
       ".lgd-next[disabled]{opacity:.55;cursor:progress}",
@@ -842,7 +842,7 @@ export function createPlugin(require) {
           .then(function () { setToggling(""); });
       }
 
-      // 手动下一步：立即执行下一个可执行的节点（与自动推进互补，用于解卡）
+      // 下一步：立即执行下一个可执行的节点（与自动推进互补，用于解卡）
       function manualNext() {
         if (nextBusy || (status.run && status.run.status === "running")) return;
         setNextBusy(true);
@@ -852,7 +852,7 @@ export function createPlugin(require) {
           })
           .catch(function (e) {
             setStatus(function (old) {
-              return { nodes: old.nodes || {}, gates: old.gates || {}, run: old.run || null, pending: old.pending || 0, note: "手动下一步失败：" + String(e.message || e) };
+              return { nodes: old.nodes || {}, gates: old.gates || {}, run: old.run || null, pending: old.pending || 0, note: "下一步失败：" + String(e.message || e) };
             });
           })
           .then(function () { setNextBusy(false); });
@@ -864,7 +864,7 @@ export function createPlugin(require) {
       var runText = run && run.message ? String(run.message) : "";
       var pendingN = Number(status.pending) || 0;
       var nextHint = (pendingN > 0 && (!run || run.status !== "running"))
-        ? "下一步「抓评论并分类」还有 " + pendingN + " 个已通过审核的视频待抓：点「手动下一步」立即开始（或等自动推进）"
+        ? "下一步「抓评论并分类」还有 " + pendingN + " 个已通过审核的视频待抓：点「下一步」立即开始（或等自动推进）"
         : "";
       var headText = status.note ? status.note : (runText || nextHint || "审核开：停在节点等你确认 · 审核关：AI 过一遍，直接连到下一步");
       return h("div", { className: "lgd-flow", ref: boxRef },
@@ -879,7 +879,7 @@ export function createPlugin(require) {
               disabled: nextBusy || (run && run.status === "running"),
               title: "立即执行下一个可执行的节点：已抓过的视频自动跳过；停在需要你审核的节点时不会绕过审核",
               onClick: manualNext
-            }, nextBusy ? "提交中…" : ((run && run.status === "running") ? "推进中…" : "手动下一步")),
+            }, nextBusy ? "提交中…" : ((run && run.status === "running") ? "推进中…" : "下一步")),
             h("em", null, "审核"),
             FLOW_GATES.map(function (g) {
               var gate = (status.gates || {})[g.key] || { enabled: true };

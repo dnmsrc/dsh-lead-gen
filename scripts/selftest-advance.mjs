@@ -11,11 +11,11 @@
  *   5. Fn2 部分失败 → 停在评论复核并说明失败数，剩余链接可再推进
  *   6. flow-status 轮询自愈：闸门已通过但还没推进过 → 自动开始
  *   7. runFn2 进度解析（batch.mjs 的 stderr 行）
- *   8. 手动下一步：视频筛选待审 → 拒绝（不绕过闸门）
- *   9. 手动下一步：闸门已通过但自动推进没跑 → 点按钮开始；完成后停在评论复核；再点提示先审核
- *  10. 手动下一步：宿主重启导致落盘 running 显示「已中断」→ 续跑只抓没抓过的
- *  11. 手动下一步：Fn2 失败后重试成功
- *  12. 手动下一步：评论复核已通过、没有待抓 → 继续推进到当前可执行最后一步
+ *   8. 下一步：视频筛选待审 → 拒绝（不绕过闸门）
+ *   9. 下一步：闸门已通过但自动推进没跑 → 点按钮开始；完成后停在评论复核；再点提示先审核
+ *  10. 下一步：宿主重启导致落盘 running 显示「已中断」→ 续跑只抓没抓过的
+ *  11. 下一步：Fn2 失败后重试成功
+ *  12. 下一步：评论复核已通过、没有待抓 → 继续推进到当前可执行最后一步
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -222,18 +222,18 @@ try {
     fs.existsSync(file) && fs.readFileSync(file, 'utf8').trim().split(/\r?\n/).length === 2
       ? ok('待抓链接写成 batch.mjs 的 --urls-file 输入') : bad('fn2-urls.txt 不对');
   }
-  // ── 8. 手动下一步：视频筛选待审 → 拒绝 ────────────────────────────────
+  // ── 8. 下一步：视频筛选待审 → 拒绝 ────────────────────────────────
   {
     const { cwd } = setup('manual-gate', [U1]);
     const sid = 'session-advance-manual-gate';
     let calls = 0;
     const out = manualAdvance(cwd, sid, { runFn2: async () => { calls += 1; return { code: 0, ok: true, succeeded: 1, failed: 0 }; } });
     out.ok === false && out.code === 'video_gate' && /视频筛选/.test(out.error) && calls === 0 && flowRunState(cwd, sid).status === 'idle'
-      ? ok('手动下一步：视频筛选待审 → 拒绝且不启动 Fn2（' + out.error + '）')
-      : bad('视频筛选待审时手动下一步不对：' + JSON.stringify({ out, calls }));
+      ? ok('下一步：视频筛选待审 → 拒绝且不启动 Fn2（' + out.error + '）')
+      : bad('视频筛选待审时下一步不对：' + JSON.stringify({ out, calls }));
   }
 
-  // ── 9. 手动下一步：通过审核但自动推进没跑 → 点按钮开始 ────────────────
+  // ── 9. 下一步：通过审核但自动推进没跑 → 点按钮开始 ────────────────
   {
     const { cwd } = setup('manual-main', [U1, U2]);
     const sid = 'session-advance-manual-main';
@@ -248,11 +248,11 @@ try {
     };
     const out = manualAdvance(cwd, sid, { runFn2: fake });
     out.ok === true && out.run && out.run.status === 'running'
-      ? ok('手动下一步：闸门已通过且有待抓视频 → 立即开始推进')
-      : bad('手动下一步没有开始推进：' + JSON.stringify(out));
+      ? ok('下一步：闸门已通过且有待抓视频 → 立即开始推进')
+      : bad('下一步没有开始推进：' + JSON.stringify(out));
     const again = manualAdvance(cwd, sid, { runFn2: fake });
     again.ok === true && again.alreadyRunning === true && calls.length === 1
-      ? ok('推进中再点「手动下一步」：不重复启动')
+      ? ok('推进中再点「下一步」：不重复启动')
       : bad('推进中重复启动了：' + JSON.stringify(again));
     await waitAdvance(sid);
     const st = flowRunState(cwd, sid);
@@ -261,11 +261,11 @@ try {
       : bad('手动推进跑完后状态不对：' + JSON.stringify({ st, calls: calls.length }));
     const blocked = manualAdvance(cwd, sid, { runFn2: fake });
     blocked.ok === false && blocked.code === 'waiting_review' && /评论复核/.test(blocked.error) && calls.length === 1
-      ? ok('停在评论复核时再点「手动下一步」：提示先审核，不绕过闸门也不重复抓')
-      : bad('评论复核待审时手动下一步不对：' + JSON.stringify(blocked));
+      ? ok('停在评论复核时再点「下一步」：提示先审核，不绕过闸门也不重复抓')
+      : bad('评论复核待审时下一步不对：' + JSON.stringify(blocked));
   }
 
-  // ── 10. 手动下一步：落盘 running（宿主重启中断）→ 续跑只抓没抓过的 ────
+  // ── 10. 下一步：落盘 running（宿主重启中断）→ 续跑只抓没抓过的 ────
   {
     const { cwd } = setup('manual-interrupt', [U1, U2]);
     const sid = 'session-advance-manual-interrupt';
@@ -287,12 +287,12 @@ try {
     });
     await waitAdvance(sid);
     out.ok === true && urls && urls.length === 1 && urls[0] === U2.url
-      ? ok('手动下一步从断点续跑：只抓还没抓过的 1 个视频')
+      ? ok('下一步从断点续跑：只抓还没抓过的 1 个视频')
       : bad('续跑没有跳过已抓视频：' + JSON.stringify({ out, urls }));
     flowRunState(cwd, sid).status === 'waiting_review' ? ok('续跑完成后停在评论复核') : bad('续跑后状态不对：' + JSON.stringify(flowRunState(cwd, sid)));
   }
 
-  // ── 11. 手动下一步：Fn2 失败后重试成功 ────────────────────────────────
+  // ── 11. 下一步：Fn2 失败后重试成功 ────────────────────────────────
   {
     const { cwd } = setup('manual-retry', [U1]);
     const sid = 'session-advance-manual-retry';
@@ -310,11 +310,11 @@ try {
     const out = manualAdvance(cwd, sid, { runFn2: fake });
     await waitAdvance(sid);
     out.ok === true && n === 2 && flowRunState(cwd, sid).status === 'waiting_review'
-      ? ok('失败后点「手动下一步」：重试成功并停在评论复核')
+      ? ok('失败后点「下一步」：重试成功并停在评论复核')
       : bad('失败后手动重试不对：' + JSON.stringify({ out, n, st: flowRunState(cwd, sid) }));
   }
 
-  // ── 12. 手动下一步：评论复核已通过、没有待抓 → 继续推进到最后一步 ────
+  // ── 12. 下一步：评论复核已通过、没有待抓 → 继续推进到最后一步 ────
   {
     const { cwd } = setup('manual-continue', [U1]);
     const sid = 'session-advance-manual-continue';
@@ -332,8 +332,8 @@ try {
     await waitAdvance(sid);
     const st = flowRunState(cwd, sid);
     out.ok === true && st.status === 'done' && /回复并同步/.test(st.message)
-      ? ok('审核通过后点「手动下一步」：继续推进到当前可执行最后一步（' + st.message + '）')
-      : bad('审核通过后手动下一步状态不对：' + JSON.stringify({ out, st }));
+      ? ok('审核通过后点「下一步」：继续推进到当前可执行最后一步（' + st.message + '）')
+      : bad('审核通过后下一步状态不对：' + JSON.stringify({ out, st }));
   }
 } finally {
   fs.rmSync(tmpRoot, { recursive: true, force: true });

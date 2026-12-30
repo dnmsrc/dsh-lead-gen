@@ -232,15 +232,15 @@ if (!fs.existsSync(flowSvg)) {
   bundleTextDecoded.includes('自动开始下一个节点') && bundleTextDecoded.includes('抓评论并分类 Fn2')
     ? ok('客户端 bundle 已包含自动推进说明') : bad('lib/client.js 未重新构建（缺自动推进说明）');
 
-  // 手动下一步（与自动推进互补的解卡按钮）
+  // 下一步（与自动推进互补的解卡按钮）
   apiSrc.includes("PREFIX + '/flow/next'") && apiSrc.includes('manualAdvance')
-    ? ok('API：手动下一步端点（/flow/next → manualAdvance）') : bad('lib/api.js 未接入手动下一步');
+    ? ok('API：下一步端点（/flow/next → manualAdvance）') : bad('lib/api.js 未接入下一步端点');
   runnerSrc.includes('export function manualAdvance') && runnerSrc.includes('alreadyRunning')
-    ? ok('flow-runner：手动下一步与自动推进共用 startAdvance，不绕过人工闸门') : bad('flow-runner 缺手动下一步');
+    ? ok('flow-runner：下一步与自动推进共用 startAdvance，不绕过人工闸门') : bad('flow-runner 缺下一步入口');
   clientSrc.includes('lgd-next') && clientSrc.includes('/api/leadgen/flow/next')
-    ? ok('全流程页：有「手动下一步」按钮') : bad('前端缺手动下一步按钮');
-  bundleTextDecoded.includes('手动下一步') && bundleTextDecoded.includes('/api/leadgen/flow/next')
-    ? ok('客户端 bundle 已包含手动下一步按钮') : bad('lib/client.js 未重新构建（缺手动下一步）');
+    ? ok('全流程页：有「下一步」按钮') : bad('前端缺「下一步」按钮');
+  bundleTextDecoded.includes('"下一步"') && bundleTextDecoded.includes('/api/leadgen/flow/next')
+    ? ok('客户端 bundle 已包含「下一步」按钮') : bad('lib/client.js 未重新构建（缺「下一步」按钮）');
 }
 
 console.log(fails.length ? '\n[selfcheck] 失败 ' + fails.length + ' 项' : '\n[selfcheck] 全部通过');
