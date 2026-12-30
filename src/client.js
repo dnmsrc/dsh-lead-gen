@@ -269,6 +269,10 @@ export function createPlugin(require) {
       ".lgd-sw[aria-pressed=true] i{background:var(--lg-amber)}",
       ".lgd-sw[aria-pressed=true] i::after{transform:translateX(10px)}",
       ".lgd-sw[disabled]{opacity:.5;cursor:progress}",
+      // 手动下一步：用户显式触发推进下一个节点（与自动推进互补）
+      ".lgd-next{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--lg-cyan) 55%,var(--lg-line));background:color-mix(in srgb,var(--lg-cyan) 12%,transparent);color:var(--lg-cyan);font:inherit;font-size:11.5px;line-height:16px;font-weight:600;cursor:pointer;transition:background .16s,opacity .16s}",
+      ".lgd-next:hover{background:color-mix(in srgb,var(--lg-cyan) 20%,transparent)}",
+      ".lgd-next[disabled]{opacity:.55;cursor:progress}",
       // 画布区：容器查询拿到可用宽高，舞台按图的宽高比双向取小，不裁切也不留滚动条
       ".lgd-canvas{flex:1;min-height:0;min-width:0;container-type:size;display:flex;align-items:center;justify-content:center;padding:6px}",
       ".lgd-stage{position:relative;width:min(100cqw,calc(100cqh * var(--lgd-ar,1.69)));height:min(100cqh,calc(100cqw / var(--lgd-ar,1.69)));cursor:grab;touch-action:none;user-select:none}",
@@ -593,12 +597,14 @@ export function createPlugin(require) {
       var sid = props.sid;
       var st = React.useState({ text: "", error: "", loading: true });
       var box = st[0]; var setBox = st[1];
-      var ss = React.useState({ nodes: {}, gates: {}, run: null, note: "" });
+      var ss = React.useState({ nodes: {}, gates: {}, run: null, pending: 0, note: "" });
       var status = ss[0]; var setStatus = ss[1];
       var zs = React.useState(100);
       var zoomPct = zs[0]; var setZoomPct = zs[1];
       var ts = React.useState("");
       var toggling = ts[0]; var setToggling = ts[1];
+      var nb = React.useState(false);
+      var nextBusy = nb[0]; var setNextBusy = nb[1];
       var gd = React.useState(null); var gateDlg = gd[0]; var setGateDlg = gd[1];
       var boxRef = React.useRef(null);
       var stageRef = React.useRef(null);
@@ -611,6 +617,9 @@ export function createPlugin(require) {
         var s = svgRef.current || (stageRef.current && stageRef.current.querySelector("svg"));
         if (s) svgRef.current = s;
         return s;
+      }
+      function applyFlowStatus(d) {
+        setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, run: d.run || null, pending: Number(d.pending) || 0, note: "" });
       }
 
       React.useEffect(function () {
@@ -635,8 +644,8 @@ export function createPlugin(require) {
         function load() {
           if (document.hidden) return;
           apiGet("/api/leadgen/flow-status", sid)
-            .then(function (d) { if (alive) setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, run: d.run || null, note: "" }); })
-            .catch(function (e) { if (alive) setStatus({ nodes: {}, gates: {}, run: null, note: String(e.message || e) }); });
+            .then(function (d) { if (alive) applyFlowStatus(d); })
+            .catch(function (e) { if (alive) setStatus({ nodes: {}, gates: {}, run: null, pending: 0, note: String(e.message || e) }); });
         }
         load();
         var t = setInterval(load, 5000);
@@ -799,7 +808,7 @@ export function createPlugin(require) {
         apiPost("/api/leadgen/runs/approve", sid, {})
           .then(function () {
             setGateDlg(null);
-            return apiGet("/api/leadgen/flow-status", sid).then(function (d) { setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, run: d.run || null, note: "" }); });
+            return apiGet("/api/leadgen/flow-status", sid).then(function (d) { applyFlowStatus(d); });
           })
           .catch(function (e) { setGateDlg(function (o) { return o ? Object.assign({}, o, { busy: false, err: "通过审核失败：" + String(e.message || e) }) : o; }); });
       }
@@ -821,30 +830,56 @@ export function createPlugin(require) {
               var gates = {};
               for (var k in (old.gates || {})) gates[k] = old.gates[k];
               gates[key] = { enabled: next };
-              return { nodes: old.nodes || {}, gates: gates, run: old.run || null, note: old.note || "" };
+              return { nodes: old.nodes || {}, gates: gates, run: old.run || null, pending: old.pending || 0, note: old.note || "" };
             });
             return apiGet("/api/leadgen/flow-status", sid)
-              .then(function (d) { setStatus({ nodes: d.nodes || {}, gates: d.gates || {}, run: d.run || null, note: "" }); })
+              .then(function (d) { applyFlowStatus(d); })
               .catch(function () { /* 保留本地状态，下一轮轮询会纠正 */ });
           })
           .catch(function (e) {
-            setStatus(function (old) { return { nodes: old.nodes || {}, gates: old.gates || {}, run: old.run || null, note: "切换失败：" + String(e.message || e) }; });
+            setStatus(function (old) { return { nodes: old.nodes || {}, gates: old.gates || {}, run: old.run || null, pending: old.pending || 0, note: "切换失败：" + String(e.message || e) }; });
           })
           .then(function () { setToggling(""); });
+      }
+
+      // 手动下一步：立即执行下一个可执行的节点（与自动推进互补，用于解卡）
+      function manualNext() {
+        if (nextBusy || (status.run && status.run.status === "running")) return;
+        setNextBusy(true);
+        apiPost("/api/leadgen/flow/next", sid, {})
+          .then(function () {
+            return apiGet("/api/leadgen/flow-status", sid).then(function (st) { applyFlowStatus(st); });
+          })
+          .catch(function (e) {
+            setStatus(function (old) {
+              return { nodes: old.nodes || {}, gates: old.gates || {}, run: old.run || null, pending: old.pending || 0, note: "手动下一步失败：" + String(e.message || e) };
+            });
+          })
+          .then(function () { setNextBusy(false); });
       }
 
       if (box.loading) return h("div", { className: "lg-muted" }, "读取流程图…");
       if (box.error) return h("div", { className: "lg-note is-err" }, "流程图读取失败：" + box.error);
       var run = status.run || null;
       var runText = run && run.message ? String(run.message) : "";
-      var headText = status.note ? status.note : (runText || "审核开：停在节点等你确认 · 审核关：AI 过一遍，直接连到下一步");
+      var pendingN = Number(status.pending) || 0;
+      var nextHint = (pendingN > 0 && (!run || run.status !== "running"))
+        ? "下一步「抓评论并分类」还有 " + pendingN + " 个已通过审核的视频待抓：点「手动下一步」立即开始（或等自动推进）"
+        : "";
+      var headText = status.note ? status.note : (runText || nextHint || "审核开：停在节点等你确认 · 审核关：AI 过一遍，直接连到下一步");
       return h("div", { className: "lgd-flow", ref: boxRef },
         h("div", { className: "lgd-head" },
           h("div", { className: "lgd-head-t" },
             h("b", null, "全流程"),
             h("span", null, headText)
           ),
-          h("div", { className: "lgd-gates", role: "group", "aria-label": "审核节点开关" },
+          h("div", { className: "lgd-gates", role: "group", "aria-label": "流程操作与审核节点开关" },
+            h("button", {
+              type: "button", className: "lgd-next",
+              disabled: nextBusy || (run && run.status === "running"),
+              title: "立即执行下一个可执行的节点：已抓过的视频自动跳过；停在需要你审核的节点时不会绕过审核",
+              onClick: manualNext
+            }, nextBusy ? "提交中…" : ((run && run.status === "running") ? "推进中…" : "手动下一步")),
             h("em", null, "审核"),
             FLOW_GATES.map(function (g) {
               var gate = (status.gates || {})[g.key] || { enabled: true };
