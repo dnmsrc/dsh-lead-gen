@@ -27,7 +27,7 @@ function cleanInput(s) {
 const url = cleanInput(raw);
 const ws = workspaceRoot(args.out);
 const pass = [];
-for (const k of ['browser', 'headless', 'no-login', 'login-timeout', 'max-pages', 'max-reply-pages', 'reply-days']) {
+for (const k of ['browser', 'headless', 'background', 'no-login', 'login-timeout', 'max-pages', 'max-reply-pages', 'reply-days']) {
   if (args[k] !== undefined && args[k] !== false) pass.push('--' + k, String(args[k]));
 }
 for (const k of ['no-replies', 'no-profile']) {

@@ -34,6 +34,7 @@ export class BrowserSession {
     this.profileDir = opts.profileDir;
     this.stateDir = opts.stateDir;
     this.headful = opts.headful !== false;
+    this.background = opts.background === true;
     this.reused = false;
     this.pages = [];
     this.extraArgs = Array.isArray(opts.extraArgs) ? opts.extraArgs : [];
@@ -68,6 +69,7 @@ export class BrowserSession {
     const port = await freePort();
     const args = ['--remote-debugging-port=' + port, '--user-data-dir=' + this.profileDir, ...BROWSER_FLAGS, ...this.extraArgs];
     if (!this.headful) args.push('--headless=new');
+    else if (this.background) args.push('--window-position=-32000,-32000');
     if (!IS_WIN) args.push('--disable-dev-shm-usage');
     args.push('about:blank');
     launchBrowser(this.exe, args, { hide: !this.headful });

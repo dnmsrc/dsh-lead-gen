@@ -273,6 +273,47 @@ export function createPlugin(require) {
       ".lgd-next{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--lg-cyan) 55%,var(--lg-line));background:color-mix(in srgb,var(--lg-cyan) 12%,transparent);color:var(--lg-cyan);font:inherit;font-size:11.5px;line-height:16px;font-weight:600;cursor:pointer;transition:background .16s,opacity .16s}",
       ".lgd-next:hover{background:color-mix(in srgb,var(--lg-cyan) 20%,transparent)}",
       ".lgd-next[disabled]{opacity:.55;cursor:progress}",
+      // 任务状态条：推进中（青）/ 已中断或没有任务在运行（红）/ 等待审核（橙）/ 已完成（绿）
+      ".lgd-runbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--lg-line);font-size:11.5px;line-height:17px;color:var(--lg-muted)}",
+      ".lgd-runbar.is-run{background:color-mix(in srgb,var(--lg-cyan) 9%,transparent);color:var(--lg-cyan)}",
+      ".lgd-runbar.is-err{background:color-mix(in srgb,var(--lg-rose) 13%,transparent);color:var(--lg-rose);border-bottom-color:color-mix(in srgb,var(--lg-rose) 38%,var(--lg-line))}",
+      ".lgd-runbar.is-warn{background:color-mix(in srgb,var(--lg-amber) 11%,transparent);color:var(--lg-amber)}",
+      ".lgd-runbar.is-ok{background:color-mix(in srgb,var(--lg-emerald) 9%,transparent);color:var(--lg-emerald)}",
+      ".lgd-runbar b{flex:none;font-weight:650;white-space:nowrap}",
+      ".lgd-rb-msg{flex:1 1 200px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".lgd-runbar.is-err .lgd-rb-msg{white-space:normal;word-break:break-word}",
+      ".lgd-pbar{flex:none;width:110px;height:6px;border-radius:999px;background:color-mix(in srgb,currentColor 22%,transparent);overflow:hidden}",
+      ".lgd-pbar>i{display:block;height:100%;border-radius:inherit;background:currentColor;transition:width .3s}",
+      ".lgd-spin{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:lgdSpin .9s linear infinite}",
+      "@keyframes lgdSpin{to{transform:rotate(360deg)}}",
+      ".lgd-pbtn{flex:none;padding:3px 9px;border-radius:7px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:11.5px;line-height:16px;font-weight:600;cursor:pointer;white-space:nowrap}",
+      ".lgd-pbtn:hover{background:color-mix(in srgb,currentColor 13%,transparent)}",
+      ".lgd-pbtn[disabled]{opacity:.55;cursor:progress}",
+      ".lgd-gates .lgd-pbtn{color:var(--lg-cyan);border-color:color-mix(in srgb,var(--lg-cyan) 45%,var(--lg-line))}",
+      // 进度弹窗
+      ".lgd-pd{display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.55}",
+      ".lgd-pd-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}",
+      ".lgd-pd-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:650;color:#fff;background:var(--lg-cyan)}",
+      ".lgd-pd-badge.is-err{background:var(--lg-rose)}",
+      ".lgd-pd-badge.is-warn{background:var(--lg-amber)}",
+      ".lgd-pd-badge.is-ok{background:var(--lg-emerald)}",
+      ".lgd-pd-badge.is-idle{background:var(--lg-slate)}",
+      ".lgd-pd-meta{font-size:11.5px;color:var(--lg-muted);margin-left:auto}",
+      ".lgd-pd-pbar{height:10px;border-radius:999px;background:var(--lg-hover);overflow:hidden}",
+      ".lgd-pd-pbar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--lg-cyan),var(--lg-emerald));transition:width .4s}",
+      ".lgd-pd-pbar.is-err>i{background:var(--lg-rose)}",
+      ".lgd-pd-nums{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;font-size:12px;color:var(--lg-muted)}",
+      ".lgd-pd-nums b{font-size:15px;color:var(--lg-text);font-variant-numeric:tabular-nums}",
+      ".lgd-pd-grid{display:grid;grid-template-columns:68px 1fr;gap:4px 10px;margin:0;font-size:12px}",
+      ".lgd-pd-grid dt{color:var(--lg-dim)}",
+      ".lgd-pd-grid dd{margin:0;min-width:0;word-break:break-all;color:var(--lg-text)}",
+      ".lgd-pd-err{padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--lg-rose) 12%,transparent);color:var(--lg-rose);font-size:12px;line-height:1.55;word-break:break-word}",
+      ".lgd-pd-ok{padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--lg-amber) 11%,transparent);color:var(--lg-amber);font-size:12px;line-height:1.55}",
+      ".lgd-pd-ok.is-done{background:color-mix(in srgb,var(--lg-emerald) 10%,transparent);color:var(--lg-emerald)}",
+      ".lgd-pd-log{height:200px;overflow:auto;border:1px solid var(--lg-line);border-radius:8px;background:var(--lg-rail);padding:8px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.6;color:var(--lg-muted)}",
+      ".lgd-pd-log div{white-space:pre-wrap;word-break:break-all}",
+      ".lgd-pd-log .t{color:var(--lg-dim);margin-right:6px}",
+      ".lgd-pd-log .empty{color:var(--lg-dim);font-family:inherit;white-space:normal}",
       // 画布区：容器查询拿到可用宽高，舞台按图的宽高比双向取小，不裁切也不留滚动条
       ".lgd-canvas{flex:1;min-height:0;min-width:0;container-type:size;display:flex;align-items:center;justify-content:center;padding:6px}",
       ".lgd-stage{position:relative;width:min(100cqw,calc(100cqh * var(--lgd-ar,1.69)));height:min(100cqh,calc(100cqw / var(--lgd-ar,1.69)));cursor:grab;touch-action:none;user-select:none}",
@@ -606,6 +647,8 @@ export function createPlugin(require) {
       var nb = React.useState(false);
       var nextBusy = nb[0]; var setNextBusy = nb[1];
       var gd = React.useState(null); var gateDlg = gd[0]; var setGateDlg = gd[1];
+      var pd = React.useState(false); var progOpen = pd[0]; var setProgOpen = pd[1];
+      var logRef = React.useRef(null);
       var boxRef = React.useRef(null);
       var stageRef = React.useRef(null);
       var svgRef = React.useRef(null);
@@ -637,20 +680,35 @@ export function createPlugin(require) {
         return function () { alive = false; };
       }, [sid]);
 
-      // 真实状态：每 5 秒拉一次，页面不可见时跳过
+      var runStatus = status.run && status.run.status ? String(status.run.status) : "";
+      // 真实状态：推进中 / 进度弹窗打开时每 1.5 秒拉一次（实时进度），平时 5 秒；页面不可见时跳过
       React.useEffect(function () {
         if (!sid) return undefined;
         var alive = true;
+        var timer = null;
+        function schedule() {
+          timer = setTimeout(load, (progOpen || runStatus === "running") ? 1500 : 5000);
+        }
         function load() {
-          if (document.hidden) return;
+          if (document.hidden) { schedule(); return; }
           apiGet("/api/leadgen/flow-status", sid)
             .then(function (d) { if (alive) applyFlowStatus(d); })
-            .catch(function (e) { if (alive) setStatus({ nodes: {}, gates: {}, run: null, pending: 0, note: String(e.message || e) }); });
+            .catch(function (e) {
+              if (alive) setStatus(function (old) {
+                return { nodes: old.nodes || {}, gates: old.gates || {}, run: old.run || null, pending: old.pending || 0, note: "状态读取失败：" + String(e.message || e) };
+              });
+            })
+            .then(function () { if (alive) schedule(); });
         }
         load();
-        var t = setInterval(load, 5000);
-        return function () { alive = false; clearInterval(t); };
-      }, [sid]);
+        return function () { alive = false; clearTimeout(timer); };
+      }, [sid, progOpen, runStatus]);
+
+      // 进度弹窗打开时，日志自动滚到底部（看到最新一条）
+      var logCount = status.run && Array.isArray(status.run.logs) ? status.run.logs.length : 0;
+      React.useEffect(function () {
+        if (progOpen && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+      }, [progOpen, logCount]);
 
       // 主题 + 状态 → 节点 data-state、连线 data-flow、闸门显隐与文案
       React.useEffect(function () {
@@ -861,12 +919,75 @@ export function createPlugin(require) {
       if (box.loading) return h("div", { className: "lg-muted" }, "读取流程图…");
       if (box.error) return h("div", { className: "lg-note is-err" }, "流程图读取失败：" + box.error);
       var run = status.run || null;
+      var runSt = run && run.status ? String(run.status) : "";
       var runText = run && run.message ? String(run.message) : "";
+      var runErr = run && run.error ? String(run.error) : "";
       var pendingN = Number(status.pending) || 0;
-      var nextHint = (pendingN > 0 && (!run || run.status !== "running"))
+      var totalN = run ? (Number(run.total) || 0) : 0;
+      var doneN = run ? (Number(run.done) || 0) : 0;
+      if (doneN > totalN) doneN = totalN;
+      var pctN = totalN > 0 ? Math.max(0, Math.min(100, Math.round(doneN / totalN * 1000) / 10)) : 0;
+      var curN = run ? (Number(run.current) || 0) : 0;
+      var logs = run && Array.isArray(run.logs) ? run.logs : [];
+      var agoText = "";
+      if (run && run.updatedAt) {
+        var agoMs = Date.now() - new Date(run.updatedAt).getTime();
+        if (isFinite(agoMs) && agoMs >= 0) agoText = agoMs < 60000 ? Math.max(0, Math.round(agoMs / 1000)) + " 秒前" : Math.round(agoMs / 60000) + " 分钟前";
+      }
+      var elapsedText = "";
+      if (run && run.startedAt) {
+        var elS = Math.max(0, Math.round((Date.now() - new Date(run.startedAt).getTime()) / 1000));
+        var eh = Math.floor(elS / 3600), em = Math.floor((elS % 3600) / 60), es = elS % 60;
+        elapsedText = (eh ? eh + " 小时 " : "") + (em ? em + " 分 " : "") + es + " 秒";
+      }
+      var stateLabel = runSt === "running" ? "推进中" : runSt === "error" ? "已中断" : runSt === "waiting_review" ? "等待审核" : runSt === "done" ? "已完成" : "未在运行";
+      var stateClass = runSt === "running" ? "" : runSt === "error" ? "is-err" : runSt === "waiting_review" ? "is-warn" : runSt === "done" ? "is-ok" : "is-idle";
+      var idlePending = (runSt === "" || runSt === "idle") && pendingN > 0;
+      var idleWhy = "当前没有任务在运行：还有 " + pendingN + " 个已通过审核的视频待抓（任务尚未启动，或上一次推进已停止）";
+      var stageText = run && run.stageLabel ? String(run.stageLabel) + (run.detail ? " · " + String(run.detail) : "") : (run && run.detail ? String(run.detail) : "");
+      var barClass = status.note || runSt === "error" || idlePending ? "is-err" : runSt === "running" ? "is-run" : runSt === "waiting_review" ? "is-warn" : runSt === "done" ? "is-ok" : "";
+      var barLabel = status.note ? "状态读取失败" : runSt === "error" ? "任务中断" : idlePending ? "没有任务在运行" : stateLabel;
+      var barMsg = status.note ? status.note : runSt === "error" ? (runErr || runText || "任务已中断") : idlePending ? idleWhy : (runSt === "running" && stageText ? (runText ? runText + " · " : "") + stageText : runText);
+      var nextHint = (pendingN > 0 && runSt !== "running")
         ? "下一步「抓评论并分类」还有 " + pendingN + " 个已通过审核的视频待抓：点「下一步」立即开始（或等自动推进）"
         : "";
       var headText = status.note ? status.note : (runText || nextHint || "审核开：停在节点等你确认 · 审核关：AI 过一遍，直接连到下一步");
+      var progDlg = h(Modal, {
+        open: !!progOpen, title: "任务进度", width: 640, maskClosable: true, getContainer: false,
+        onCancel: function () { setProgOpen(false); },
+        footer: [
+          h(Button, { key: "close", onClick: function () { setProgOpen(false); } }, "关闭"),
+          (runSt === "error" || idlePending) ? h(Button, { key: "next", type: "primary", loading: nextBusy, disabled: nextBusy, onClick: manualNext }, "下一步") : null
+        ].filter(Boolean)
+      }, h("div", { className: "lgd-pd" },
+        h("div", { className: "lgd-pd-top" },
+          h("span", { className: "lgd-pd-badge " + stateClass }, stateLabel),
+          h("span", { className: "lgd-pd-meta" }, (elapsedText ? "已运行 " + elapsedText : "") + (agoText ? (elapsedText ? " · " : "") + "最后更新 " + agoText : ""))
+        ),
+        (runSt === "error" && (runErr || runText)) ? h("div", { className: "lgd-pd-err", role: "alert" }, "中断原因：" + (runErr || runText)) : null,
+        idlePending ? h("div", { className: "lgd-pd-err", role: "alert" }, idleWhy) : null,
+        status.note ? h("div", { className: "lgd-pd-err", role: "alert" }, "状态读取失败：" + status.note) : null,
+        runSt === "waiting_review" ? h("div", { className: "lgd-pd-ok" }, runText || "等待你审核") : null,
+        runSt === "done" ? h("div", { className: "lgd-pd-ok is-done" }, runText || "已推进到当前可执行的最后一步") : null,
+        h("div", { className: "lgd-pd-pbar " + (runSt === "error" ? "is-err" : ""), role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pctN }, h("i", { style: { width: pctN + "%" } })),
+        h("div", { className: "lgd-pd-nums" },
+          h("span", null, h("b", null, doneN), " / ", h("b", null, totalN), " 个视频（", pctN, "%）"),
+          h("span", null, "成功 ", h("b", null, Number(run && run.ok) || 0)),
+          h("span", null, "失败 ", h("b", null, Number(run && run.failed) || 0)),
+          h("span", null, "剩余 ", h("b", null, Math.max(0, totalN - doneN)))
+        ),
+        h("dl", { className: "lgd-pd-grid" },
+          h("dt", null, "当前视频"), h("dd", null, curN ? ("第 " + curN + " / " + totalN + " 个" + (run && run.currentId ? " · " + String(run.currentId) : "")) : "—"),
+          (run && run.currentUrl) ? h("dt", null, "链接") : null, (run && run.currentUrl) ? h("dd", null, String(run.currentUrl)) : null,
+          h("dt", null, "当前阶段"), h("dd", null, stageText || "—"),
+          h("dt", null, "最后日志"), h("dd", null, (run && run.lastLine) || "—"),
+          (run && run.startedAt) ? h("dt", null, "开始时间") : null, (run && run.startedAt) ? h("dd", null, fmtTime(run.startedAt)) : null
+        ),
+        h("div", { className: "lgd-pd-log", ref: logRef },
+          logs.length ? logs.map(function (l, i) { return h("div", { key: i }, h("span", { className: "t" }, l && l.t ? l.t : ""), l && l.m ? String(l.m) : ""); })
+            : h("div", { className: "empty" }, "还没有日志：点「下一步」开始后，这里会实时显示每一步的进度。")
+        )
+      ));
       return h("div", { className: "lgd-flow", ref: boxRef },
         h("div", { className: "lgd-head" },
           h("div", { className: "lgd-head-t" },
@@ -874,12 +995,13 @@ export function createPlugin(require) {
             h("span", null, headText)
           ),
           h("div", { className: "lgd-gates", role: "group", "aria-label": "流程操作与审核节点开关" },
+            h("button", { type: "button", className: "lgd-pbtn", title: "查看实时进度、当前阶段与日志", onClick: function () { setProgOpen(true); } }, "进度"),
             h("button", {
               type: "button", className: "lgd-next",
-              disabled: nextBusy || (run && run.status === "running"),
+              disabled: nextBusy || runSt === "running",
               title: "立即执行下一个可执行的节点：已抓过的视频自动跳过；停在需要你审核的节点时不会绕过审核",
               onClick: manualNext
-            }, nextBusy ? "提交中…" : ((run && run.status === "running") ? "推进中…" : "下一步")),
+            }, nextBusy ? "提交中…" : (runSt === "running" ? "推进中…" : "下一步")),
             h("em", null, "审核"),
             FLOW_GATES.map(function (g) {
               var gate = (status.gates || {})[g.key] || { enabled: true };
@@ -897,6 +1019,14 @@ export function createPlugin(require) {
             })
           )
         ),
+        (barClass && barMsg) ? h("div", { className: "lgd-runbar " + barClass, role: (barClass === "is-err" ? "alert" : "status") },
+          (barClass === "is-run") ? h("i", { className: "lgd-spin", "aria-hidden": "true" }) : null,
+          h("b", null, barLabel),
+          h("span", { className: "lgd-rb-msg" }, barMsg),
+          (runSt === "running") ? h("span", { className: "lgd-pbar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pctN }, h("i", { style: { width: pctN + "%" } })) : null,
+          (runSt === "running") ? h("span", null, "· " + doneN + "/" + totalN + " · " + pctN + "%") : null,
+          h("button", { type: "button", className: "lgd-pbtn", onClick: function () { setProgOpen(true); } }, "查看进度")
+        ) : null,
         h("div", { className: "lgd-canvas" },
           h("div", {
             className: "lgd-stage", ref: stageRef,
@@ -932,7 +1062,8 @@ export function createPlugin(require) {
               "「通过审核」：未标记不通过的候选按默认通过处理，随后自动开始下一个节点（抓评论并分类 Fn2），直到完成或停在下一个需要你审核的节点；「前往审核」：到「抓取结果」逐条审核（默认通过，不通过需填理由）。"),
             gateDlg.err ? h("div", { className: "lg-note is-err" }, gateDlg.err) : null
           ) : null
-        )
+        ),
+        progDlg
       );
     }
     /* ── 本次目标：可以录入多个目标，每条都能修改 / 删除 ──────────────────

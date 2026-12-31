@@ -19,6 +19,7 @@ export async function openSession(args, stateDir) {
     profileDir: profileDir(),
     stateDir,
     headful: !args.headless,
+    background: args.background === true,
   });
   const r = await session.start();
   log('调试端口', r.port, r.reused ? '(复用已打开的浏览器)' : '(已启动新浏览器)');
@@ -59,6 +60,10 @@ export async function ensureLogin(session, args) {
   if (args['no-login']) {
     log('未登录（--no-login），游客态通常只能拿到前约 126 条一级评论');
     return { cdp, loggedIn: false };
+  }
+  if (args.headless) {
+    // 无窗口模式没法扫码，别干等 300 秒登录超时
+    throw new Error('后台无窗口模式下未检测到登录态：需要重新扫码登录，请在「账号与设置」里登录（或改用有头模式）');
   }
 
   const timeout = Number(args['login-timeout'] || 300);

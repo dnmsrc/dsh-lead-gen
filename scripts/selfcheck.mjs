@@ -241,6 +241,17 @@ if (!fs.existsSync(flowSvg)) {
     ? ok('全流程页：有「下一步」按钮') : bad('前端缺「下一步」按钮');
   bundleTextDecoded.includes('"下一步"') && bundleTextDecoded.includes('/api/leadgen/flow/next')
     ? ok('客户端 bundle 已包含「下一步」按钮') : bad('lib/client.js 未重新构建（缺「下一步」按钮）');
+
+  // 实时进度 + 中断标红 + 后台浏览器
+  runnerSrc.includes('export function detailOf') && runnerSrc.includes("type: 'heartbeat'") && runnerSrc.includes('pidAlive') && runnerSrc.includes('--headless') && runnerSrc.includes('--background')
+    ? ok('flow-runner：进度事件（条目/阶段/细动作/日志/心跳）+ PID 存活检测 + 后台浏览器（--headless，登录不可用回退 --background）')
+    : bad('flow-runner 缺实时进度/中断检测/后台浏览器');
+  clientSrc.includes('任务进度') && clientSrc.includes('lgd-runbar') && clientSrc.includes('查看进度') && clientSrc.includes('中断原因：')
+    && clientSrc.includes('(progOpen || runStatus === "running") ? 1500 : 5000')
+    ? ok('全流程页：任务状态条（推进中 / 标红中断原因）+ 任务进度弹窗（进度条/当前视频/阶段/日志），推进中每 1.5 秒刷新')
+    : bad('前端缺任务进度弹窗、中断标红提示或实时轮询');
+  bundleTextDecoded.includes('任务进度') && bundleTextDecoded.includes('中断原因：') && bundleTextDecoded.includes('查看进度')
+    ? ok('客户端 bundle 已包含任务进度弹窗与中断提示') : bad('lib/client.js 未重新构建（缺任务进度弹窗）');
 }
 
 console.log(fails.length ? '\n[selfcheck] 失败 ' + fails.length + ' 项' : '\n[selfcheck] 全部通过');

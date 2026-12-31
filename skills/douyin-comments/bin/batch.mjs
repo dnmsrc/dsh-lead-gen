@@ -71,7 +71,7 @@ if (todo.length === 0) {
 
 // ---- 2. 透传给 run.mjs 的参数（白名单，避免把批量专用参数漏下去） ----
 const pass = [];
-for (const k of ['browser', 'headless', 'login-timeout', 'max-pages', 'max-reply-pages', 'reply-days']) {
+for (const k of ['browser', 'headless', 'background', 'login-timeout', 'max-pages', 'max-reply-pages', 'reply-days']) {
   if (args[k] !== undefined && args[k] !== false) pass.push('--' + k, String(args[k]));
 }
 for (const k of ['no-login', 'no-replies', 'no-profile', 'skip-doctor']) {

@@ -193,12 +193,14 @@ try {
       : bad('轮询自愈没生效：' + JSON.stringify({ calls, st: flowRunState(cwd, sid) }));
   }
 
-  // ── 7. runFn2：进度解析 + 参数 ────────────────────────────────────────
+  // ── 7. runFn2：进度解析（阶段/细动作/日志/PID）+ 参数 ───────────────────
   {
     const { cwd } = setup('parse', [U1, U2]);
     const sid = 'session-advance-parse';
     const seen = [];
-    const fakeSpawn = () => {
+    const spawnArgs = [];
+    const fakeSpawn = (cmd, argv) => {
+      spawnArgs.push(argv.slice());
       const child = new EventEmitter();
       child.stdout = new PassThrough();
       child.stderr = new PassThrough();
@@ -206,6 +208,10 @@ try {
       setTimeout(() => {
         child.stderr.write('[douyin] 批次 20261230：2 条\n');
         child.stderr.write('[douyin] 第 1/2 条：' + U1.url + '\n');
+        child.stderr.write('[douyin] 第 0 步：doctor.mjs\n');
+        child.stderr.write('[douyin] 第 2 步：fetch.mjs\n');
+        child.stderr.write('[douyin] 回复进度 10 / 100\n');
+        child.stderr.write('[douyin] 第 4 步：classify.mjs\n');
         child.stderr.write('[douyin]   结果：ok  mode=full  新增=10  总数=10\n');
         child.stderr.write('[douyin] 第 2/2 条：' + U2.url + '\n');
         child.stderr.write('[douyin]   结果：ok  mode=full  新增=5  总数=5\n');
@@ -214,10 +220,24 @@ try {
       }, 5);
       return child;
     };
-    const res = await runFn2(cwd, sid, [U1.url, U2.url], (p) => seen.push(p), fakeSpawn);
+    const res = await runFn2(cwd, sid, [U1.url, U2.url], (p) => seen.push(p), fakeSpawn, { args: ['--headless'] });
     res.ok === true && res.succeeded === 2 && res.failed === 0 ? ok('runFn2 解析结果 JSON（成功 2 / 失败 0）') : bad('runFn2 结果不对：' + JSON.stringify(res));
-    seen.length === 2 && seen[0].total === 2 && seen[0].done === 0 && seen[1].done === 1
-      ? ok('runFn2 进度解析：0/2 → 1/2') : bad('runFn2 进度解析不对：' + JSON.stringify(seen));
+    const items = seen.filter((p) => p.type === 'item');
+    const stages = seen.filter((p) => p.type === 'stage');
+    const details = seen.filter((p) => p.type === 'detail');
+    const results = seen.filter((p) => p.type === 'result');
+    items.length === 2 && items[0].index === 1 && items[0].total === 2 && items[0].id === U1.id && items[1].index === 2 && items[1].id === U2.id
+      ? ok('runFn2 进度解析：第 1/2 条 → 第 2/2 条（带作品 ID）') : bad('runFn2 条目进度解析不对：' + JSON.stringify(items));
+    stages.map((s) => s.stage).join(',') === 'doctor,fetch,classify'
+      ? ok('runFn2 阶段解析：环境预检 → 抓取评论与用户资料 → 分类与评级') : bad('runFn2 阶段解析不对：' + JSON.stringify(stages));
+    details.some((d) => d.detail === '抓取回复 10/100')
+      ? ok('runFn2 细动作解析：抓取回复 10/100') : bad('runFn2 细动作解析不对：' + JSON.stringify(details));
+    results.length === 2 && results.every((r) => r.ok === true)
+      ? ok('runFn2 结果事件：两条都成功') : bad('runFn2 结果事件不对：' + JSON.stringify(results));
+    seen.some((p) => p.type === 'spawn' && p.pid === 4242) && seen.filter((p) => p.type === 'log').length >= 6
+      ? ok('runFn2 上报子进程 PID 与日志行') : bad('runFn2 缺 spawn/log 事件：' + JSON.stringify(seen.slice(0, 4)));
+    spawnArgs[0] && spawnArgs[0].includes('--headless')
+      ? ok('runFn2 把额外参数（--headless）传给 batch.mjs') : bad('runFn2 没把 --headless 传给 batch.mjs：' + JSON.stringify(spawnArgs[0]));
     const file = path.join(S.sessionDir(cwd, sid), 'flow', 'fn2-urls.txt');
     fs.existsSync(file) && fs.readFileSync(file, 'utf8').trim().split(/\r?\n/).length === 2
       ? ok('待抓链接写成 batch.mjs 的 --urls-file 输入') : bad('fn2-urls.txt 不对');
@@ -334,6 +354,94 @@ try {
     out.ok === true && st.status === 'done' && /回复并同步/.test(st.message)
       ? ok('审核通过后点「下一步」：继续推进到当前可执行最后一步（' + st.message + '）')
       : bad('审核通过后下一步状态不对：' + JSON.stringify({ out, st }));
+  }
+
+  // ── 13. 实时进度：PID、当前视频、阶段、细动作、日志写入状态并落盘 ──
+  {
+    const { cwd } = setup('progress', [U1, U2]);
+    const sid = 'session-advance-progress';
+    approve(cwd);
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const fake = async (c, s, urls, onProgress) => {
+      onProgress({ type: 'spawn', pid: 7777 });
+      onProgress({ type: 'item', index: 1, total: 2, url: U1.url, id: U1.id });
+      onProgress({ type: 'stage', stage: 'fetch', stageLabel: '抓取评论与用户资料' });
+      onProgress({ type: 'detail', detail: '抓取回复 10/100' });
+      onProgress({ type: 'log', line: '[douyin] 回复进度 10 / 100' });
+      await gate;
+      writeClassify(c, 'v1', U1.id, [ROW1]);
+      writeClassify(c, 'v2', U2.id, [ROW2]);
+      return { code: 0, ok: true, succeeded: urls.length, failed: 0 };
+    };
+    startAdvance(cwd, sid, { runFn2: fake });
+    await tick(); await tick();
+    const st = flowRunState(cwd, sid);
+    st.status === 'running' && st.current === 1 && st.currentId === U1.id && st.currentUrl === U1.url && st.pid === 7777
+      && st.stageLabel === '抓取评论与用户资料' && st.detail === '抓取回复 10/100'
+      && Array.isArray(st.logs) && st.logs.length >= 1 && st.logs[st.logs.length - 1].m === '回复进度 10 / 100'
+      && /0\/2/.test(st.message) && /正在第 1 个/.test(st.message)
+      ? ok('实时进度：当前第 1 个、PID、阶段、细动作、日志、进度 1/2')
+      : bad('实时进度状态不对：' + JSON.stringify(st));
+    await new Promise((r) => setTimeout(r, 380));
+    const disk = JSON.parse(fs.readFileSync(path.join(S.sessionDir(cwd, sid), 'flow', 'run.json'), 'utf8'));
+    disk.status === 'running' && disk.pid === 7777 && disk.currentId === U1.id && Array.isArray(disk.logs) && disk.logs.length >= 1
+      ? ok('进度实时落盘 run.json（节流尾写：PID、当前视频、日志都在）')
+      : bad('run.json 没有实时落盘进度：' + JSON.stringify(disk));
+    release();
+    await waitAdvance(sid);
+    flowRunState(cwd, sid).status === 'waiting_review' ? ok('进度用例跑完后正常停在评论复核') : bad('进度用例收尾状态不对');
+  }
+
+  // ── 14. 中断原因：落盘 running 但进程已死 / 进程还活着 ──────────────
+  {
+    const { cwd } = setup('interrupt-why', [U1]);
+    const sid = 'session-advance-interrupt-why';
+    approve(cwd);
+    const dir = path.join(S.sessionDir(cwd, sid), 'flow');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({
+      status: 'running', node: 'fetch', pid: 999999, done: 3, total: 10, stageLabel: '抓取评论与用户资料',
+      logs: [{ t: '10:00:00', m: '回复进度 5 / 10' }], updatedAt: new Date().toISOString(),
+    }));
+    const dead = flowRunState(cwd, sid);
+    dead.status === 'error' && /中断/.test(dead.error) && /抓取进程已退出/.test(dead.error) && dead.stale === true && dead.alive === false
+      && dead.done === 3 && dead.stageLabel === '抓取评论与用户资料'
+      ? ok('落盘 running 但进程已死 → 中断，并说明是抓取进程退出（保留中断前的进度与阶段）')
+      : bad('进程已死的中断识别不对：' + JSON.stringify(dead));
+    fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({
+      status: 'running', node: 'fetch', pid: process.pid, done: 1, total: 10, updatedAt: new Date().toISOString(),
+    }));
+    const alive = flowRunState(cwd, sid);
+    alive.status === 'error' && alive.alive === true && /仍在后台运行/.test(alive.error)
+      ? ok('落盘 running 且进程仍在 → 说明「原抓取进程仍在后台运行」')
+      : bad('进程仍存活的中断识别不对：' + JSON.stringify(alive));
+    const out = manualAdvance(cwd, sid, { runFn2: async () => ({ code: 0, ok: true, succeeded: 1, failed: 0 }) });
+    out.ok === false && out.code === 'orphan_running' && /仍在后台运行/.test(out.error)
+      ? ok('原抓取进程还在跑时点「下一步」：拒绝重复启动并说明原因')
+      : bad('orphan_running 没拦住：' + JSON.stringify(out));
+  }
+
+  // ── 15. 后台浏览器：默认 --headless；登录态不可用时自动改用最小化窗口重试 ──
+  {
+    const { cwd } = setup('bg', [U1]);
+    const sid = 'session-advance-bg';
+    approve(cwd);
+    const opts = [];
+    let calls = 0;
+    const fake = async (c, s, urls, onProgress, sp, o) => {
+      calls += 1; opts.push(o || {});
+      if (calls === 1) return { code: 2, ok: false, succeeded: 0, failed: 0, error: '后台无窗口模式下未检测到登录态：需要重新扫码登录' };
+      writeClassify(c, 'v1', U1.id, [ROW1]);
+      return { code: 0, ok: true, succeeded: 1, failed: 0 };
+    };
+    startAdvance(cwd, sid, { runFn2: fake });
+    await waitAdvance(sid);
+    opts.length === 2 && JSON.stringify(opts[0].args) === JSON.stringify(['--headless']) && JSON.stringify(opts[1].args) === JSON.stringify(['--background'])
+      ? ok('后台浏览器：先 --headless 无窗口运行；登录态不可用时自动改用 --background（屏幕外窗口）重试')
+      : bad('后台浏览器参数/回退不对：' + JSON.stringify({ opts, calls }));
+    flowRunState(cwd, sid).status === 'waiting_review' && calls === 2
+      ? ok('后台模式回退后抓取成功，停在评论复核') : bad('回退后状态不对：' + JSON.stringify(flowRunState(cwd, sid)));
   }
 } finally {
   fs.rmSync(tmpRoot, { recursive: true, force: true });
