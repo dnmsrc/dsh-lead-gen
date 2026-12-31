@@ -27,6 +27,7 @@
   "files": [
     "lib",
     "src",
+    "data",
     "cordis.patch.yml",
     "skills",
     "scripts",
@@ -34,7 +35,11 @@
     "README.md",
     "README.en.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "!skills/douyin-comments/.runtime",
+    "!skills/douyin-comments/_state",
+    "!skills/douyin-comments/profiles/default.json",
+    "!skills/douyin-comments/tests/human-review-42.json"
   ],
   "dsh": {
     "client": {

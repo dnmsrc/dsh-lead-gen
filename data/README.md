@@ -50,6 +50,13 @@ data/                          代码与文档（入库，随项目线上维护�
 
 同一工作区开多个会话 → 各自一个库文件，互不读写；工作区换盘/换目录，数据随之迁移；插件重装不影响数据。
 
+## 自动准备（插件侧）
+
+- 插件启动时只同步技能（`ensureSkillInstalled`），不创建任何会话目录。
+- 会话首次被触达时自动准备：插件页调用 `/api/leadgen/*`，或调用 `lead_gen_goals` / `lead_gen_find` / `lead_gen_review_feedback` 工具 → `lib/store.js` 的 `ensureSession` → `lib/datahub.js` 的 `ensureDatahub` → 在 `<工作区>/.leadgen/sessions/<会话ID>/datahub/` 创建 `datahub.db`（全部表结构、WAL、`schema_version=1`）。失败只打印错误，不阻塞业务。
+- 数据中台代码随插件包分发：`package.json` 的 `files` 包含 `data`，并用排除规则保证 `.runtime` 登录态、`profiles/default.json`、`tests/human-review-42.json` 不进入安装包。
+- 沙箱实测（2026-12-31，独立 `DSH_HOME` + 空工作区 + tarball 安装）：安装包含 `data/`（9 个文件）、不含登录态与私有规则；启动无告警；首次调用会话 API 后自动生成 `datahub.db`（15 个表/视图、22 列的 `comment` 表）；两个会话各自一个库文件。
+
 ## 表结构（v1）
 
 | 表 / 视图 | 层 | 说明 |
