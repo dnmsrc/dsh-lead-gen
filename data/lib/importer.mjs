@@ -1,4 +1,5 @@
-// 数据中台 · 导入器：把各视频原始 JSON 与现有分类结果规范化写入会话库；可重复执行（幂等）。
+// 数据中台 · 导入器：把各视频原始 JSON 与分类结果规范化写入会话库；可重复执行（幂等）。
+// 抓取流程（skills/douyin-comments）直接调用同一套函数，不另写一份入库逻辑。
 import fs from 'node:fs';
 import path from 'node:path';
 import { tx } from './db.mjs';
@@ -13,7 +14,7 @@ function i(v, d = null) {
   return Number.isFinite(n) ? Math.trunc(n) : d;
 }
 function b(v) { return v ? 1 : 0; }
-function isTopOf(it) {
+export function isTopOf(it) {
   return it.level !== undefined && it.level !== null ? Number(it.level) === 1 : !it.pid;
 }
 
@@ -36,6 +37,35 @@ export function discoverVideos(outDir) {
     if (best) list.push({ folder, jsonPath: best.p, json: best.j });
   }
   return list;
+}
+
+/** 写入一条用户资料（ok 或 error 都写，ok 后重新抓失败不会把好数据覆盖成空） */
+export function upsertProfileRow(db, p, fetchedAt, now) {
+  const upProfile = db.prepare(`INSERT INTO user_profile (
+      user_id, sec_uid, unique_id, nickname, gender, age, city, province, school, signature,
+      fans, aweme_count, ent, cv, fetch_status, error, fetched_at, first_seen_at, updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(user_id) DO UPDATE SET
+      sec_uid=excluded.sec_uid, unique_id=excluded.unique_id, nickname=excluded.nickname,
+      gender=excluded.gender, age=excluded.age, city=excluded.city, province=excluded.province,
+      school=excluded.school, signature=excluded.signature, fans=excluded.fans,
+      aweme_count=excluded.aweme_count, ent=excluded.ent, cv=excluded.cv,
+      fetch_status=excluded.fetch_status, error=excluded.error, fetched_at=excluded.fetched_at,
+      updated_at=excluded.updated_at`);
+  if (p.status === 'ok') {
+    const r = p.row;
+    upProfile.run(
+      p.uid, p.sec, s(r.uniq ?? r.unique_id), s(r.n ?? r.nickname), i(r.gender), i(r.age),
+      s(r.city), s(r.province), s(r.school), s(r.sig ?? r.signature),
+      i(r.fans, 0), i(r.aweme ?? r.aweme_count, 0), s(r.ent), s(r.cv),
+      'ok', null, fetchedAt, now, now
+    );
+  } else {
+    upProfile.run(
+      p.uid, p.sec, null, null, null, null, null, null, null, null,
+      null, null, null, null, 'error', p.error, fetchedAt, now, now
+    );
+  }
 }
 
 export function importVideo(db, v, now) {
@@ -119,33 +149,7 @@ export function importVideo(db, v, now) {
     );
   }
 
-  const upProfile = db.prepare(`INSERT INTO user_profile (
-      user_id, sec_uid, unique_id, nickname, gender, age, city, province, school, signature,
-      fans, aweme_count, ent, cv, fetch_status, error, fetched_at, first_seen_at, updated_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-    ON CONFLICT(user_id) DO UPDATE SET
-      sec_uid=excluded.sec_uid, unique_id=excluded.unique_id, nickname=excluded.nickname,
-      gender=excluded.gender, age=excluded.age, city=excluded.city, province=excluded.province,
-      school=excluded.school, signature=excluded.signature, fans=excluded.fans,
-      aweme_count=excluded.aweme_count, ent=excluded.ent, cv=excluded.cv,
-      fetch_status=excluded.fetch_status, error=excluded.error, fetched_at=excluded.fetched_at,
-      updated_at=excluded.updated_at`);
-  for (const p of profiles) {
-    if (p.status === 'ok') {
-      const r = p.row;
-      upProfile.run(
-        p.uid, p.sec, s(r.uniq ?? r.unique_id), s(r.n ?? r.nickname), i(r.gender), i(r.age),
-        s(r.city), s(r.province), s(r.school), s(r.sig ?? r.signature),
-        i(r.fans, 0), i(r.aweme ?? r.aweme_count, 0), s(r.ent), s(r.cv),
-        'ok', null, s(json.fetchedAt), now, now
-      );
-    } else {
-      upProfile.run(
-        p.uid, p.sec, null, null, null, null, null, null, null, null,
-        null, null, null, null, 'error', p.error, s(json.fetchedAt), now, now
-      );
-    }
-  }
+  for (const p of profiles) upsertProfileRow(db, p, s(json.fetchedAt), now);
 
   return {
     folder, awemeId, items: items.length, unique: unique.size, duplicates: dupRemoved,
@@ -153,10 +157,8 @@ export function importVideo(db, v, now) {
   };
 }
 
-export function importClassifications(db, outDir, version, now) {
-  const dir = path.join(outDir, '_state', 'classify');
-  const res = { files: 0, rows: 0, unmatchedFiles: 0, unmatchedCids: 0 };
-  if (!fs.existsSync(dir)) return res;
+/** 写入一组分类行（cid 必须已在 comment 表里）；返回写入条数 */
+export function ingestClassificationRows(db, awemeId, rows, version, now) {
   const up = db.prepare(`INSERT INTO comment_classification (
       cid, aweme_id, version, code, code_name, conf, basis, grade, grade_name, action, days, grade_group, generated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
@@ -164,30 +166,43 @@ export function importClassifications(db, outDir, version, now) {
       aweme_id=excluded.aweme_id, code=excluded.code, code_name=excluded.code_name, conf=excluded.conf,
       basis=excluded.basis, grade=excluded.grade, grade_name=excluded.grade_name, action=excluded.action,
       days=excluded.days, grade_group=excluded.grade_group, generated_at=excluded.generated_at`);
-  const hasVideo = db.prepare('SELECT 1 AS x FROM video WHERE aweme_id = ?');
   const hasComment = db.prepare('SELECT 1 AS x FROM comment WHERE cid = ?');
+  let n = 0;
+  let unmatched = 0;
+  for (const r of rows || []) {
+    if (!r || r.cid == null) continue;
+    const cid = String(r.cid);
+    if (!hasComment.get(cid)) { unmatched++; continue; }
+    up.run(
+      cid, awemeId, version, s(r.code), s(r.name), s(r.conf), s(r.basis), s(r.grade), s(r.gradeName),
+      s(r.action), typeof r.days === 'number' ? r.days : null, s(r.group), now
+    );
+    n++;
+  }
+  return { rows: n, unmatched };
+}
+
+export function importClassifications(db, outDir, version, now) {
+  const dir = path.join(outDir, '_state', 'classify');
+  const res = { files: 0, rows: 0, unmatchedFiles: 0, unmatchedCids: 0 };
+  if (!fs.existsSync(dir)) return res;
+  const hasVideo = db.prepare('SELECT 1 AS x FROM video WHERE aweme_id = ?');
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
     const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     const awemeId = s(j.awemeId);
     if (!awemeId || !hasVideo.get(awemeId)) { res.unmatchedFiles++; continue; }
     tx(db, () => {
-      for (const r of j.rows || []) {
-        if (!r || r.cid == null) continue;
-        const cid = String(r.cid);
-        if (!hasComment.get(cid)) { res.unmatchedCids++; continue; }
-        up.run(
-          cid, awemeId, version, s(r.code), s(r.name), s(r.conf), s(r.basis), s(r.grade), s(r.gradeName),
-          s(r.action), typeof r.days === 'number' ? r.days : null, s(r.group), s(j.generatedAt)
-        );
-        res.rows++;
-      }
+      const r = ingestClassificationRows(db, awemeId, j.rows || [], version, j.generatedAt || now);
+      res.rows += r.rows;
+      res.unmatchedCids += r.unmatched;
     });
     res.files++;
   }
   return res;
 }
 
-// 线索池初始版本：按用户聚合现有分类结果（后续 AI 分析再迭代，不覆盖事实）
+// 线索池：按用户聚合分类结果 + 并入用户资料，形成「档案」（派生层，可重算）。
+// 不覆盖 AI 字段（summary / tags / ai_analysis），重算只更新事实与统计。
 export function rebuildLeadPool(db, version, now) {
   const stats = db.prepare(`SELECT author_uid AS uid, COUNT(*) AS n, COUNT(DISTINCT aweme_id) AS v,
       MAX(create_time) AS last_t
@@ -198,22 +213,41 @@ export function rebuildLeadPool(db, version, now) {
   const agg = new Map();
   for (const r of ev) {
     let a = agg.get(r.uid);
-    if (!a) { a = { codes: {}, best: null, bestRank: 0, action: null }; agg.set(r.uid, a); }
+    if (!a) { a = { codes: {}, best: null, bestRank: 0 }; agg.set(r.uid, a); }
     if (r.code) a.codes[r.code] = (a.codes[r.code] || 0) + 1;
     const rank = GRADE_RANK[r.grade] || 0;
-    if (rank > a.bestRank) { a.bestRank = rank; a.best = r.grade; a.action = r.action; }
+    if (rank > a.bestRank) { a.bestRank = rank; a.best = r.grade; }
   }
+  const delEv = db.prepare('DELETE FROM lead_evidence');
   const insEv = db.prepare(`INSERT OR REPLACE INTO lead_evidence (user_id, cid, aweme_id, code, grade, action, created_at)
     VALUES (?,?,?,?,?,?,?)`);
-  const insLp = db.prepare(`INSERT OR REPLACE INTO lead_profile
-    (user_id, grade, codes, comment_count, video_count, last_comment_time, summary, tags, ai_analysis, analysis_version, updated_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
+  const getProf = db.prepare('SELECT * FROM user_profile WHERE user_id = ?');
+  const insLp = db.prepare(`INSERT INTO lead_profile (
+      user_id, grade, codes, comment_count, video_count, last_comment_time,
+      sec_uid, unique_id, nickname, gender, age, city, province, school, signature, fans, aweme_count, ent, cv,
+      profile_status, profile_fetched_at, analysis_version, updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(user_id) DO UPDATE SET
+      grade=excluded.grade, codes=excluded.codes, comment_count=excluded.comment_count, video_count=excluded.video_count,
+      last_comment_time=excluded.last_comment_time, sec_uid=excluded.sec_uid, unique_id=excluded.unique_id,
+      nickname=excluded.nickname, gender=excluded.gender, age=excluded.age, city=excluded.city,
+      province=excluded.province, school=excluded.school, signature=excluded.signature, fans=excluded.fans,
+      aweme_count=excluded.aweme_count, ent=excluded.ent, cv=excluded.cv,
+      profile_status=excluded.profile_status, profile_fetched_at=excluded.profile_fetched_at,
+      analysis_version=excluded.analysis_version, updated_at=excluded.updated_at`);
   let profiles = 0;
   for (const st of stats) {
     const a = agg.get(st.uid) || { codes: {}, best: null };
-    insLp.run(st.uid, a.best, JSON.stringify(a.codes), st.n, st.v, st.last_t, null, null, null, version, now);
+    const p = getProf.get(st.uid) || {};
+    insLp.run(
+      st.uid, a.best, JSON.stringify(a.codes), st.n, st.v, st.last_t,
+      s(p.sec_uid), s(p.unique_id), s(p.nickname), i(p.gender), i(p.age), s(p.city), s(p.province), s(p.school),
+      s(p.signature), i(p.fans), i(p.aweme_count), s(p.ent), s(p.cv),
+      s(p.fetch_status), s(p.fetched_at), version, now
+    );
     profiles++;
   }
+  delEv.run();
   for (const r of ev) insEv.run(r.uid, r.cid, r.aweme_id, r.code, r.grade, r.action, now);
   return { profiles, evidence: ev.length };
 }

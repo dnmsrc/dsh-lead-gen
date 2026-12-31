@@ -4,16 +4,46 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { CODE_ROOT, datahubRoot } from './paths.mjs';
 
-export function openDb(workspace, sid) {
-  const root = datahubRoot(workspace, sid);
-  fs.mkdirSync(root, { recursive: true });
-  const file = path.join(root, 'datahub.db');
+const SCHEMA_DIR = path.join(CODE_ROOT, 'schema');
+
+/**
+ * 按文件名顺序应用 schema/*.sql，并记录到 meta.migration:<file>，保证每个迁移只执行一次。
+ * 001 全是 CREATE IF NOT EXISTS（可重复执行）；002 起的 ALTER TABLE 只跑一次。
+ */
+function applyMigrations(db) {
+  db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  const files = fs.readdirSync(SCHEMA_DIR).filter((f) => f.endsWith('.sql')).sort();
+  for (const f of files) {
+    const key = 'migration:' + f;
+    const done = db.prepare('SELECT value FROM meta WHERE key = ?').get(key);
+    if (done) continue;
+    db.exec(fs.readFileSync(path.join(SCHEMA_DIR, f), 'utf8'));
+    db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(key, new Date().toISOString());
+  }
+  const version = String(files.length);
+  db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run('schema_version', version);
+}
+
+function openFile(file) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
-  const schema = fs.readFileSync(path.join(CODE_ROOT, 'schema', '001_init.sql'), 'utf8');
-  db.exec(schema);
-  db.prepare("INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', '1')").run();
+  applyMigrations(db);
+  return db;
+}
+
+export function openDb(workspace, sid) {
+  const root = datahubRoot(workspace, sid);
+  const file = path.join(root, 'datahub.db');
+  const db = openFile(file);
   return { db, file, root };
+}
+
+/** 按库文件路径直接打开（技能侧 / 后台 worker 用，路径由宿主传入，不再推导） */
+export function openDbFile(file) {
+  const abs = path.resolve(file);
+  const db = openFile(abs);
+  return { db, file: abs, root: path.dirname(abs) };
 }
 
 // 支持嵌套：最外层 BEGIN/COMMIT，内层用 SAVEPOINT

@@ -12,6 +12,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,4 +85,12 @@ export function reloadProfile(arg) {
 /** 当前生效的 profile 路径，用于日志与排障 */
 export function activeProfilePath(arg) {
   try { return loadProfile(arg).__path; } catch (e) { return '(none)'; }
+}
+
+/** 当前生效规则 profile 的版本标识（内容哈希）：分类结果入库时用来区分规则版本 */
+export function profileVersion(arg) {
+  try {
+    const p = loadProfile(arg);
+    return crypto.createHash('sha1').update(fs.readFileSync(p.__path)).digest('hex').slice(0, 10);
+  } catch (e) { return 'unknown'; }
 }

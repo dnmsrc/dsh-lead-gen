@@ -1,6 +1,6 @@
 # 数据中台（`data/`）
 
-> 状态：**v1 骨架**——第 1 步「建库 + 导入现有数据 + 对账校验」已完成，抓取流程尚未对接。
+> 状态：**v2**——抓取流程已对接：抓完一个视频即写事实层，资料改为后台异步队列，分类写入中台并重建线索池（档案）。
 > 本目录只管数据中台，不涉及评测中台（`eval/`）与安全风控中心（`security/`）。
 
 ## 定位
@@ -21,9 +21,11 @@
 data/                          代码与文档（入库，随项目线上维护）
 ├── README.md
 ├── schema/001_init.sql        建表语句（SQLite）
+├── schema/002_async_profiles.sql  异步资料队列 + 线索档案字段
 ├── lib/paths.mjs              路径约定（代码根 / 工作区 / 会话）
 ├── lib/db.mjs                 连接、事务（支持嵌套）
 ├── lib/importer.mjs           导入器（幂等）+ 线索池初始版本重建
+├── lib/ingest.mjs             抓取流程写入器（资料入队 / 回写 / 队列状态）
 ├── lib/verifier.mjs           对账校验与完整性判定
 ├── scripts/import.mjs         导入入口
 ├── scripts/verify.mjs         对账入口
@@ -54,10 +56,11 @@ data/                          代码与文档（入库，随项目线上维护�
 
 - 插件启动时只同步技能（`ensureSkillInstalled`），不创建任何会话目录。
 - 会话首次被触达时自动准备：插件页调用 `/api/leadgen/*`，或调用 `lead_gen_goals` / `lead_gen_find` / `lead_gen_review_feedback` 工具 → `lib/store.js` 的 `ensureSession` → `lib/datahub.js` 的 `ensureDatahub` → 在 `<工作区>/.leadgen/sessions/<会话ID>/datahub/` 创建 `datahub.db`（全部表结构、WAL、`schema_version=1`）。失败只打印错误，不阻塞业务。
+- 打开库时按 `schema/*.sql` 顺序执行迁移（`meta.migration:<file>` 记录，只执行一次）；当前 `schema_version=2`。
 - 数据中台代码随插件包分发：`package.json` 的 `files` 包含 `data`，并用排除规则保证 `.runtime` 登录态、`profiles/default.json`、`tests/human-review-42.json` 不进入安装包。
 - 沙箱实测（2026-12-31，独立 `DSH_HOME` + 空工作区 + tarball 安装）：安装包含 `data/`（9 个文件）、不含登录态与私有规则；启动无告警；首次调用会话 API 后自动生成 `datahub.db`（15 个表/视图、22 列的 `comment` 表）；两个会话各自一个库文件。
 
-## 表结构（v1）
+## 表结构（v2）
 
 | 表 / 视图 | 层 | 说明 |
 |---|---|---|
@@ -70,7 +73,23 @@ data/                          代码与文档（入库，随项目线上维护�
 | `video_fetch_state` | 状态 | 每个视频的完整性判定与说明，由 `verify` 写入 |
 | `analysis_run` | 审计 | 导入 / 规则 / AI 运行记录 |
 | `meta` | 元信息 | `schema_version` 等 |
+| `profile_task` | 状态 | 资料抓取队列：`sec_uid` 主键，`pending` / `done` / `error`，`attempts`、`last_error` |
 | `v_user_video` | 视图 | 用户 × 视频出现关系（从评论事实直接聚合） |
+
+`lead_profile` 在 v2 并入用户资料字段（`sec_uid`、`unique_id`、`nickname`、`gender`、`age`、`city`、`province`、`school`、`signature`、`fans`、`aweme_count`、`ent`、`cv`、`profile_status`、`profile_fetched_at`），重算线索池时只更新事实与统计，不覆盖 AI 字段（`summary` / `tags` / `ai_analysis`）。
+
+## 抓取流程对接（v2）
+
+```
+抓评论（fetch.mjs）──► video / comment 事实层（抓完一个视频立即写入）
+        └─ 作者入队 ──► profile_task ──► 后台 worker（profiles.mjs）──► user_profile
+分类（classify.mjs）──► comment_classification（版本 = rules-<规则profile哈希>）──► rebuildLeadPool（档案并入资料）
+```
+
+- 宿主通过环境变量把库路径与代码目录传给技能脚本：`LEADGEN_DATAHUB_DB`（库文件）、`LEADGEN_DATAHUB_LIB`（`<仓库>/data/lib`）。独立 CLI 不传时技能只出文件、不碰库。
+- 资料抓取默认异步：`fetch.mjs` 只把作者入队，不再同步抓资料（`--sync-profiles` 可强制同步）；队列由 `skills/douyin-comments/bin/profiles.mjs` 在后台按节奏消费，每批回写并重建线索池。
+- 全流程推进（`lib/flow-runner.js`）在评论批处理结束后以 detached 进程启动资料 worker；`lead_gen_fetch` / `lead_gen_batch` 工具在有会话上下文时同样带上库路径。
+- 规则版本：`profileVersion()` 取当前生效规则 profile 的内容哈希，分类结果按版本保存，可多版本共存。
 
 约定：事实层按主键幂等 upsert、不物理删除；业务状态与事实分开；派生层可重算，不覆盖事实。
 
@@ -87,13 +106,22 @@ data/                          代码与文档（入库，随项目线上维护�
 
 ```bash
 node data/tests/selftest.mjs     # 自测
+node scripts/selftest-datahub.mjs # 抓取对接自测（迁移 / 事实直写 / 资料队列 / 档案并入 / 技能写入桥）
 node data/scripts/import.mjs     # 导入 产出/ 下各视频最新一份原始 JSON + 分类结果
 node data/scripts/verify.mjs     # 对账并写入 video_fetch_state
 ```
 
+资料 worker（一般由流程自动拉起，也可手动跑）：
+
+```bash
+node skills/douyin-comments/bin/profiles.mjs --out <工作区> --datahub-db <库路径> [--limit N] [--retry-errors]
+```
+
 可选参数：`--workspace <路径>`、`--session <会话ID>`、`--out <产出目录>`（import）、`--no-classify`（import）、`--json`。
 
-## 第 1 步实测结果（2026-12-31，当前会话）
+## 第 1 步实测结果（2026-12-31，历史记录）
+
+> 说明：v2 对接完成前（14:47）已清空运行期数据（库、旧线索池、旧分类快照与评论表），由新流程重新写入；下面是清空前的对账记录，仅作口径参照。原始 JSON 保留在 `产出/<视频>/原始数据/`。
 
 - 导入 5 个视频：原始条目 23935 条 → 去重后 **20901** 条评论（去重 3034 条），与现有分类结果 20901 行**完全匹配**
 - 线索池初始版本：**19091** 个用户档案、20901 条证据（最高评级分布：S 2390 / A 825 / B 43 / C 14897 / X 936）
@@ -108,7 +136,7 @@ node data/scripts/verify.mjs     # 对账并写入 video_fetch_state
 
 ## 后续路线（未做）
 
-1. 抓取流程对接：多视频并行 + 资料异步队列 + 抓完一个视频即入该视频评论集合
+1. 多视频并行抓取（当前 batch 仍逐条执行；资料已是后台异步）
 2. 增量：老视频回扫新评论、回复补齐、资料按 TTL 刷新
 3. 服务接口：回复流程、线索分析、AI 分析统一从库取数
 4. AI 分析：写入 `lead_profile.summary/tags/ai_analysis`，记录 `analysis_run`，可重跑可对比

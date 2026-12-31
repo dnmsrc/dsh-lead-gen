@@ -14,6 +14,7 @@ import { openSession, ensureLogin, gotoNote } from '../lib/flow.mjs';
 import { resolveVideoDir } from '../lib/video.mjs';
 import { readCsv } from '../lib/table.mjs';
 import { stamp } from '../lib/table.mjs';
+import { openDatahub } from '../lib/datahub.mjs';
 
 const args = parseArgs(process.argv);
 const url = args.url || args.aweme || args._[0];
@@ -27,6 +28,7 @@ const outDir = ensureDir(outRoot(ws));
 const stateDir = ensureDir(path.join(outDir, '_state'));
 const replyDays = args['reply-days'] === undefined ? 3 : Number(args['reply-days']);
 const includeReplies = !args['no-replies'];
+const dh = await openDatahub(ws, args);
 
 let session = null;
 try {
@@ -107,10 +109,17 @@ try {
   const topsSorted = r.tops.slice().sort((a, b) => (b.create_time || 0) - (a.create_time || 0));
   for (const t of topsSorted) walk(t.cid);
 
+  // 资料抓取：接入数据中台时默认异步（入队 → 后台 worker），不阻塞评论抓取；
+  // 独立 CLI（没传数据中台库路径）仍按老办法同步抓。
+  const asyncProfiles = !!dh && args['sync-profiles'] !== true;
   let profiles = {};
   let profileOk = 0;
-  if (!args['no-profile']) {
-    const secs = Array.from(new Set(ordered.map((x) => (x.u && x.u.sec) || '').filter(Boolean)));
+  const secs = Array.from(new Set(ordered.map((x) => (x.u && x.u.sec) || '').filter(Boolean)));
+  if (args['no-profile']) {
+    log('按 --no-profile 跳过用户资料');
+  } else if (asyncProfiles) {
+    log('用户资料: 后台异步（' + secs.length + ' 位作者入队），评论抓取不等资料');
+  } else {
     log('抓取用户公开资料:', secs.length, '人');
     profiles = await collectProfiles(cdp, secs, { onLog: log });
     profileOk = Object.keys(profiles).filter((k) => k !== '__aborted' && !profiles[k].err).length;
@@ -122,7 +131,7 @@ try {
   const now = new Date();
   const rawFile = path.join(rawDir, stamp(now) + '.json');
 
-  writeJson(rawFile, {
+  const payload = {
     awemeId,
     title: meta.title || '',
     shortTitle: short,
@@ -141,7 +150,23 @@ try {
     fetchedAt: now.toISOString(),
     items: ordered,
     profiles,
-  });
+  };
+  writeJson(rawFile, payload);
+
+  // 抓完一个视频即入数据中台：事实层（video / comment）立刻可查；资料任务入队，由后台 worker 慢慢抓。
+  let datahub = null;
+  if (dh) {
+    const nowIso = now.toISOString();
+    datahub = dh.dbm.tx(dh.db, () => {
+      const r = dh.imp.importVideo(dh.db, { folder, jsonPath: rawFile, json: payload }, nowIso);
+      const q = dh.ing.enqueueProfiles(dh.db, awemeId, nowIso);
+      dh.db.prepare('INSERT OR REPLACE INTO analysis_run (run_id, kind, version, created_at, note) VALUES (?,?,?,?,?)')
+        .run('fetch-' + awemeId + '-' + nowIso, 'fetch', 'fetch-v1', nowIso,
+          '抓取评论并入事实层：' + r.unique + ' 条（去重 ' + r.duplicates + '），资料任务入队 ' + q.queued);
+      return { file: dh.file, unique: r.unique, duplicates: r.duplicates, queuedProfiles: q.queued, pendingProfiles: q.pending };
+    });
+    dh.close();
+  }
 
   printResult({
     awemeId, title: meta.title, shortTitle: short, folder, videoDir: dir,
@@ -149,6 +174,7 @@ try {
     topCount: r.tops.length, replyCount: r.replies.length, total: ordered.length,
     replyDays: effReplyDays, skippedTop: r.skippedTop, skippedOld: r.skippedOld,
     profileOk, rawFile,
+    datahub,
   });
 } finally {
   if (session) await session.close();

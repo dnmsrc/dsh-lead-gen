@@ -226,6 +226,20 @@ export async function collectComments(cdp, awemeId, opts) {
   return { tops: slimTop, replies: slimRep, apiTotal, pages, rlog, cutoff, replyDays, skippedTop, skippedOld, aborted, listErr };
 }
 
+/** 抓一个用户的公开资料；失败抛错（由调用方决定记 error 还是重试） */
+export async function fetchProfile(cdp, sec, opts) {
+  const o = opts || {};
+  const res = await pageGet(cdp, PROFILE_URL(sec), { retries: o.retries === undefined ? 1 : o.retries });
+  const u = res.user || {};
+  if (!u.uid && !u.sec_uid && !u.nickname) throw new Error('资料为空');
+  return {
+    n: u.nickname || '', uid: u.uid || '', gender: u.gender, age: u.user_age,
+    city: u.city || '', province: u.province || '', sig: u.signature || '',
+    fans: u.follower_count || 0, aweme: u.aweme_count || 0, school: u.school_name || '',
+    ent: u.enterprise_verify_reason || '', cv: u.custom_verify || '',
+  };
+}
+
 /** 批量抓取评论用户公开资料；返回 { sec_uid: {...} } */
 export async function collectProfiles(cdp, secUids, opts) {
   const o = opts || {};
@@ -239,14 +253,7 @@ export async function collectProfiles(cdp, secUids, opts) {
     if (failStreak >= 8) { out.__aborted = true; onLog('用户资料连续失败，提前停止'); break; }
     const sec = list[i];
     try {
-      const res = await pageGet(cdp, PROFILE_URL(sec), { retries: 1 });
-      const u = res.user || {};
-      out[sec] = {
-        n: u.nickname || '', gender: u.gender, age: u.user_age,
-        city: u.city || '', province: u.province || '', sig: u.signature || '',
-        fans: u.follower_count || 0, aweme: u.aweme_count || 0, school: u.school_name || '',
-        ent: u.enterprise_verify_reason || '', cv: u.custom_verify || '',
-      };
+      out[sec] = await fetchProfile(cdp, sec);
       failStreak = 0;
       ok++;
     } catch (e) {

@@ -19,6 +19,8 @@ import { GRADES, rate, summarizeGrades } from '../lib/rating.mjs';
 import { GOLDEN } from '../lib/golden.mjs';
 import { buildWorkbook } from '../lib/xlsx.mjs';
 import { loadReviewConfig, pointEnabled, buildQueue } from '../lib/review.mjs';
+import { profileVersion } from '../lib/profile.mjs';
+import { openDatahub } from '../lib/datahub.mjs';
 
 const HEAD = [
   '序号', '层级', '分类', '类别名称', '置信度', '判定依据',
@@ -301,6 +303,11 @@ const videoMeta = (() => {
   return { awemeId: '', title: '', author: '', fetchedAt: '' };
 })();
 const classifyJson = path.join(classifyStateDir, folder + '.json');
+const clsRows = m.sheets[0].rows.map((r) => ({
+  no: r[0], level: r[1], code: r[2], name: r[3], conf: r[4], basis: r[5],
+  nick: r[6], text: r[7], like: r[11], ip: r[13], dy: r[14], uid: r[15], sec: r[16],
+  time: r[17], cid: r[22], grade: r[24], gradeName: r[25], action: r[26], days: r[28], group: r[29],
+}));
 writeJson(classifyJson, {
   folder,
   ...videoMeta,
@@ -311,12 +318,29 @@ writeJson(classifyJson, {
   gradeCount: m.gradeSum.count,
   actionable: m.gradeSum.actionable,
   masterXlsx: path.basename(masterWritten),
-  rows: m.sheets[0].rows.map((r) => ({
-    no: r[0], level: r[1], code: r[2], name: r[3], conf: r[4], basis: r[5],
-    nick: r[6], text: r[7], like: r[11], ip: r[13], dy: r[14], uid: r[15], sec: r[16],
-    time: r[17], cid: r[22], grade: r[24], gradeName: r[25], action: r[26], days: r[28], group: r[29],
-  })),
+  rows: clsRows,
 });
+
+// 接入数据中台时：规则判定写入 comment_classification（按规则 profile 版本），并重建线索池（档案）。
+const dh = await openDatahub(ws, args);
+if (dh) {
+  const version = 'rules-' + profileVersion();
+  const nowIso = new Date().toISOString();
+  if (videoMeta.awemeId) {
+    const res = dh.dbm.tx(dh.db, () => {
+      const r = dh.imp.ingestClassificationRows(dh.db, videoMeta.awemeId, clsRows, version, nowIso);
+      const lp = dh.imp.rebuildLeadPool(dh.db, version, nowIso);
+      dh.db.prepare("INSERT INTO meta (key, value) VALUES ('rules_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(version);
+      dh.db.prepare('INSERT OR REPLACE INTO analysis_run (run_id, kind, version, created_at, note) VALUES (?,?,?,?,?)')
+        .run('classify-' + videoMeta.awemeId + '-' + nowIso, 'rule', version, nowIso, '规则分类：' + r.rows + ' 条，未匹配 ' + r.unmatched);
+      return { ...r, ...lp };
+    });
+    log('数据中台：分类写入', res.rows, '条（版本 ' + version + '），线索池重建 档案', res.profiles, '证据', res.evidence);
+  } else {
+    log('数据中台：分类快照里没有 awemeId，跳过入库');
+  }
+  dh.close();
+}
 
 let snapOut = null;
 let snapTotal = 0;
