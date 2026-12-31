@@ -51,7 +51,7 @@ fs.mkdirSync(path.join(ROOT, '测试'), { recursive: true });
 const args = [
   path.join(ROOT, 'skills', 'douyin-comments', 'bin', 'find.mjs'),
   '--plans-json', JSON.stringify(PLANS),
-  '--out', ROOT,
+  '--out', S.sessionDir(ROOT, SID),
   '--stamp', stamp,
 ];
 
@@ -80,7 +80,8 @@ if (code !== 0) {
 
 // 同步进会话（flow / leads）
 R.syncSession(ROOT, SID);
-const view = R.buildRunView(ROOT);
+const OUT = S.outRoot(ROOT, SID);
+const view = R.buildRunView(OUT);
 const flow = buildFlowStatus(ROOT, SID, {});
 const fn1 = view.fn1;
 
@@ -123,7 +124,7 @@ for (const r of fn1.runs) {
   console.log('-', r.goalId, '候选条数', (r.candidates || []).length, '| goalId 错配:', bad.length);
 }
 // 审核队列独立性
-const qdir = path.join(ROOT, '产出', '_state', 'reviews', 'fn1');
+const qdir = path.join(OUT, '_state', 'reviews', 'fn1');
 const qfiles = fs.readdirSync(qdir).filter((f) => f.endsWith('.queue.json')).sort();
 console.log('审核队列文件:', qfiles.join(' , '));
 for (const f of qfiles) {
@@ -139,5 +140,5 @@ console.log('gates.video:', JSON.stringify(flow.gates.video));
 console.log('find:', JSON.stringify(flow.nodes.find));
 console.log('fetch:', JSON.stringify(flow.nodes.fetch));
 
-console.log('\n[e2e] 产物目录:', path.join(ROOT, '产出', '_state', 'find'));
-for (const f of fs.readdirSync(path.join(ROOT, '产出', '_state', 'find'))) console.log('  ', f);
+console.log('\n[e2e] 产物目录:', path.join(OUT, '_state', 'find'));
+for (const f of fs.readdirSync(path.join(OUT, '_state', 'find'))) console.log('  ', f);

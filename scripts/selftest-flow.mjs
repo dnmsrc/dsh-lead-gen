@@ -29,17 +29,17 @@ try {
   const write = (f, o) => fs.writeFileSync(path.join(dir, stamp + '.' + f + '.json'), JSON.stringify(o));
   write('queue', { point: 'fn1', stamp, total: 2, items: [{ i: 1, url: 'u1', desc: 'a' }, { i: 2, url: 'u2', desc: 'b' }] });
   write('applied', { point: 'fn1', stamp, reviewedBy: 'agent', stats: { total: 2, reviewed: 2, kept: 2 } });
-  const agent = readGate(tmp, 'fn1');
+  const agent = readGate(path.join(tmp, '产出'), 'fn1');
   agent && agent.passed === false && agent.pendingTotal === 2
     ? ok('AI 的结论不算人审过：闸门仍待审 ' + agent.pendingTotal + ' 条')
     : bad('AI 结论被误判为通过：' + JSON.stringify(agent));
 
   write('applied', { point: 'fn1', stamp, reviewedBy: 'agent', stats: { total: 2, reviewed: 1, kept: 1 } });
-  const partial = readGate(tmp, 'fn1');
+  const partial = readGate(path.join(tmp, '产出'), 'fn1');
   partial && partial.passed === false ? ok('只审了一半不算通过') : bad('只审一半却通过：' + JSON.stringify(partial));
 
   write('applied', { point: 'fn1', stamp, reviewedBy: 'user', stats: { total: 2, reviewed: 2, kept: 2 } });
-  const human = readGate(tmp, 'fn1');
+  const human = readGate(path.join(tmp, '产出'), 'fn1');
   human && human.passed === true ? ok('人给出完整结论：闸门通过') : bad('人审完整结论未通过：' + JSON.stringify(human));
 
   // ── 2. applyGateRules ─────────────────────────────────────────────────

@@ -54,7 +54,7 @@ if (cmd === 'status') {
     enabled: pointEnabled(cfg, p),
     examples: ((cfg[p] && cfg[p].examples) || []).length,
   }));
-  printResult({ ok: true, cmd, config: args.config || 'profiles/review.json', modes: rows, learn: cfg.learn });
+  printResult({ ok: true, cmd, config: args.config || process.env.LEADGEN_REVIEW_CONFIG || 'profiles/review.json', modes: rows, learn: cfg.learn });
 } else if (cmd === 'list') {
   const out = {};
   for (const p of ['fn1', 'classify']) {

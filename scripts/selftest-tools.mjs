@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { apply } from '../lib/index.js';
 import { buildFetchArgs, buildBatchArgs, buildFindArgs, parseJsonTail } from '../lib/tools.js';
+import { outRoot } from '../lib/store.js';
 
 const fails = [];
 const ok = (m) => console.log('  OK   ' + m);
@@ -108,7 +109,8 @@ try {
 
   // 7. 人工审核沉淀工具：按目标返回不通过示例与理由、关键词通过率（只读本地文件）
   const rft = registered.find((t) => t.name === 'lead_gen_review_feedback');
-  const fbDir = path.join(tmp, '产出', '_state', 'reviews', 'fn1');
+  // 审核沉淀按会话读：产物根 = <工作区>/.leadgen/sessions/<sid>/产出
+  const fbDir = path.join(outRoot(tmp, 'session-selftest'), '_state', 'reviews', 'fn1');
   fs.mkdirSync(fbDir, { recursive: true });
   fs.writeFileSync(path.join(fbDir, '20261230100000.g1.queue.json'), JSON.stringify({
     point: 'fn1', stamp: '20261230100000.g1', goalId: g4.goals[0].id, goalText: g4.goals[0].text, total: 2,

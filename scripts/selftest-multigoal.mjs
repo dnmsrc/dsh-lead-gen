@@ -118,7 +118,7 @@ try {
   } finally { fs.rmSync(tmp2, { recursive: true, force: true }); }
 
   // ── 4. run-store 聚合 ────────────────────────────────────────────────
-  const view = buildRunView(tmp);
+  const view = buildRunView(path.join(tmp, '产出'));
   check(!!view.fn1 && view.fn1.runs.length === 2 && view.fn1.parallel === true, 'buildRunView：同一批次聚合 2 个目标（parallel）');
   check(view.fn1.total === 8 && view.fn1.candidates.length === 8, '汇总候选 8 条');
   check(view.fn1.runs.every((x) => x.goalId && x.goalText && x.keywords.length), '每个目标保留 goalId / goalText / 关键词');

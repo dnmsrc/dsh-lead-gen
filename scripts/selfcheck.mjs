@@ -202,8 +202,20 @@ if (!fs.existsSync(flowSvg)) {
   fs.existsSync(path.join(ROOT, 'skills/douyin-comments/lib/review-feedback.mjs'))
     ? ok('skills/douyin-comments/lib/review-feedback.mjs（人工审核沉淀）') : bad('缺少 review-feedback.mjs');
   const vrSrc = fs.readFileSync(path.join(ROOT, 'lib/video-review.js'), 'utf8');
-  vrSrc.includes('writeFeedback') && (vrSrc.match(/refreshFeedback\(cwd\)/g) || []).length >= 2
+  vrSrc.includes('writeFeedback') && (vrSrc.match(/refreshFeedback\(outDir\)/g) || []).length >= 2
     ? ok('video-review：逐条审核 / 通过审核后自动刷新 feedback.json') : bad('video-review 未在审核后刷新 feedback');
+  // 会话隔离的结构约束：宿主代码里不得再把「工作区级共享产出」当会话产物根
+  const hostFiles = ['lib/api.js', 'lib/run-store.js', 'lib/flow-status.js', 'lib/flow-runner.js', 'lib/tools.js', 'lib/video-review.js'];
+  const sharedOut = hostFiles.filter((f) => /path\.join\([^)]*'产出'/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  sharedOut.length === 0
+    ? ok('会话隔离：宿主代码不再把工作区级 产出/ 当产物根（全部走 store.outRoot）')
+    : bad('宿主代码仍引用工作区级 产出/：' + sharedOut.join('、'));
+  const apiIso = fs.readFileSync(path.join(ROOT, 'lib/api.js'), 'utf8');
+  apiIso.includes('S.outRoot(cwd, sid)') && apiIso.includes('S.reviewConfigFile(cwd, sid)')
+    ? ok('API：/runs、审核、闸门全部按 sessionId 的会话产物根读写；审核模式按会话一份')
+    : bad('API 未接入会话产物根 / 会话审核配置');
+  fs.existsSync(path.join(ROOT, 'scripts/migrate-legacy-output.mjs')) && fs.existsSync(path.join(ROOT, 'scripts/selftest-session-isolation.mjs'))
+    ? ok('会话隔离：显式迁移工具 + 隔离自测就位') : bad('缺少会话隔离迁移工具或自测');
   const pipeSrc = fs.readFileSync(path.join(ROOT, 'skills/douyin-comments/lib/pipeline.mjs'), 'utf8');
   pipeSrc.includes('feedbackExamples(fb') && pipeSrc.includes('examples') && /feedbackExamples:\s*usedFeedback/.test(pipeSrc)
     ? ok('pipeline：下一轮 Fn1 审核队列自动并入人工不通过示例') : bad('pipeline 未把人工审核沉淀并入下一轮队列');

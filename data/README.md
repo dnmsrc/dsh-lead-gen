@@ -32,12 +32,15 @@ data/                          代码与文档（入库，随项目线上维护�
 └── tests/selftest.mjs         自测（幂等、去重、完整性、会话隔离）
 ```
 
-运行期数据**不在本目录**，跟着工作区走：
+运行期数据**不在本目录**，跟着工作区走，且按会话隔离。一个会话的全部本地数据都在自己的会话目录里：
 
 ```
-<工作区>/.leadgen/sessions/<会话ID>/datahub/
-├── datahub.db                 SQLite（+ -wal / -shm）
-└── reports/                   import-*.json / verify-*.json
+<工作区>/.leadgen/sessions/<会话ID>/
+├── datahub/datahub.db         数据中台（事实 / 分类 / 线索档案 / 资料队列）
+├── 产出/                       全流程产物：找视频 / 审核队列 / 分类快照 / 评论表 / 原始数据
+├── review.json                本会话的审核模式（首次准备时从内置默认复制）
+├── rules/ talk/ leads/ flow/ reviews/ accounts/ meta.json goals.json
+└── migrations.json            显式迁移记录（可追溯）
 ```
 
 ## 路径约定（硬规则）
@@ -51,6 +54,25 @@ data/                          代码与文档（入库，随项目线上维护�
 | 禁止 | 从插件安装目录、`import.meta.url` 推导数据路径；在 `data/` 里写运行期文件 |
 
 同一工作区开多个会话 → 各自一个库文件，互不读写；工作区换盘/换目录，数据随之迁移；插件重装不影响数据。
+
+## 会话隔离（全流程产物 + 数据，2026-12-31 修复）
+
+**规则：会话之间的本地数据互不可见；可以迁移，但必须显式迁移到某一个会话，不能混杂。**
+
+- 产物根：`lib/store.js` 的 `outRoot(cwd, sid) = <工作区>/.leadgen/sessions/<sid>/产出`。宿主（API / 全流程引擎 / 工具）读写全流程产物一律走它，**不再读工作区级共享的 `<工作区>/产出/`**（已从代码中移除）。
+- 技能子进程：宿主把 `--out <会话目录>` 传给技能，技能在 `<会话目录>/产出` 下读写；会话环境变量（`lib/session-env.js`，唯一入口）按会话给 `LEADGEN_DATAHUB_DB`、`LEADGEN_REVIEW_CONFIG`、`DOUYIN_RULES_PROFILE`。
+- 审核模式：每个会话一份 `<会话目录>/review.json`（首次准备时从内置默认复制）；页面开关只改本会话的配置，不再写共享的 `skills/.../profiles/review.json`。
+- 规则：会话当前生效的规则版本物化为 `<会话目录>/rules/active.json`，通过 `DOUYIN_RULES_PROFILE` 传给技能；各会话改规则互不影响。
+- 工具默认产出：`lead_gen_find` / `lead_gen_fetch` / `lead_gen_batch` 在有会话上下文时强制落到本会话目录（忽略共享工作区 `out`）。
+
+迁移工具（都是显式操作）：
+
+| 工具 | 用途 |
+|---|---|
+| `scripts/migrate-legacy-output.mjs --session <sid> [--mode move\|copy] [--dry-run] [--force]` | 把一份旧产出显式迁移给指定会话；目标会话已有数据时默认拒绝（防混杂） |
+| `scripts/split-legacy-output.mjs --from <旧产出目录> [--owner <sid>]` | 旧共享 产出 已被多个会话交错写入时，按各会话数据中台 `video` 表里的作品归属拆回各会话（只复制不删除旧目录，之后重建各会话线索池） |
+
+自测：`node scripts/selftest-session-isolation.mjs`（两会话互不可见、审核互不影响、会话环境变量各指各的、迁移拒绝混杂 / dry-run / 显式迁移 / 记录可追溯）。
 
 ## 自动准备（插件侧）
 

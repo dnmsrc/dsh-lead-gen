@@ -33,9 +33,9 @@ const bad = (m) => { fails.push(m); console.log('  FAIL ' + m); };
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'leadgen-advance-'));
 const tick = () => new Promise((r) => setTimeout(r, 5));
 
-function setup(name, urls) {
+function setup(name, urls, sid) {
   const cwd = path.join(tmpRoot, name);
-  const dir = path.join(cwd, '产出', '_state', 'reviews', 'fn1');
+  const dir = path.join(S.outRoot(cwd, sid), '_state', 'reviews', 'fn1');
   fs.mkdirSync(dir, { recursive: true });
   const stamp = '20261230120000.g1';
   const items = urls.map((u, i) => ({ i: i + 1, id: u.id, desc: '视频' + (i + 1), author: 'a', cmt: 10, tags: [], url: u.url, kw: 'kw', goalId: 'g1' }));
@@ -44,15 +44,15 @@ function setup(name, urls) {
 }
 
 /** 模拟 Fn2 的产出：一份分类快照 + 一份分类审核队列 */
-function writeClassify(cwd, folder, awemeId, rows) {
-  const dir = path.join(cwd, '产出', '_state', 'classify');
+function writeClassify(outDir, folder, awemeId, rows) {
+  const dir = path.join(outDir, '_state', 'classify');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, folder + '.json'), JSON.stringify({
     folder, title: folder, author: 'a', awemeId, generatedAt: new Date().toISOString(),
     total: rows.length, actionable: rows.filter((r) => r.grade === 'S' || r.grade === 'A').length, low: 0,
     masterXlsx: folder + '-总评论-分类.xlsx', rows,
   }));
-  const rdir = path.join(cwd, '产出', '_state', 'reviews', 'classify');
+  const rdir = path.join(outDir, '_state', 'reviews', 'classify');
   fs.mkdirSync(rdir, { recursive: true });
   fs.writeFileSync(path.join(rdir, folder + '-20261230120000.queue.json'), JSON.stringify({
     point: 'classify', stamp: folder + '-20261230120000', total: rows.length,
@@ -68,8 +68,8 @@ const ROW2 = { code: 'B', grade: 'B', uid: 'u2', nick: 'n2', text: '同感', lev
 try {
   // ── 1. 视频筛选闸门待审：不推进 ───────────────────────────────────────
   {
-    const { cwd } = setup('gate', [U1]);
     const sid = 'session-advance-gate';
+    const { cwd } = setup('gate', [U1], sid);
     let called = 0;
     startAdvance(cwd, sid, { runFn2: async () => { called += 1; return { code: 0, ok: true, succeeded: 1, failed: 0 }; } });
     await waitAdvance(sid);
@@ -81,19 +81,19 @@ try {
 
   // ── 2. 通过审核 → 自动跑 Fn2 → 停在评论复核 ───────────────────────────
   {
-    const { cwd } = setup('main', [U1, U2]);
     const sid = 'session-advance-main';
-    approve(cwd);
+    const { cwd } = setup('main', [U1, U2], sid);
+    approve(S.outRoot(cwd, sid));
     let calls = [];
     let release;
     const gate = new Promise((r) => { release = r; });
     const fake = async (c, s, urls, onProgress) => {
       calls.push(urls.slice());
       onProgress && onProgress({ total: urls.length, done: 0, current: 1 });
-      writeClassify(c, 'v1', U1.id, [ROW1]);
+      writeClassify(S.outRoot(c, s), 'v1', U1.id, [ROW1]);
       onProgress && onProgress({ total: urls.length, done: 1, current: 2 });
       await gate;
-      writeClassify(c, 'v2', U2.id, [ROW2]);
+      writeClassify(S.outRoot(c, s), 'v2', U2.id, [ROW2]);
       return { code: 0, ok: true, succeeded: urls.length, failed: 0 };
     };
     const started = startAdvance(cwd, sid, { runFn2: fake });
@@ -120,10 +120,10 @@ try {
     fs2.run && fs2.run.status === 'waiting_review' && fs2.nodes.leads.status === 'idle'
       ? ok('跑完后线索池等下游仍被评论复核闸门拦着（等待审核）') : bad('下游闸门状态不对：' + JSON.stringify(fs2.nodes.leads));
     S.readLeads(cwd, sid).length === 1 ? ok('会话线索池已同步（S 级 1 人）') : bad('线索池没同步：' + JSON.stringify(S.readLeads(cwd, sid)));
-    pendingUrls(cwd).length === 0 ? ok('已抓过的视频不再重复抓（pendingUrls=0）') : bad('pendingUrls 没过滤已抓的：' + JSON.stringify(pendingUrls(cwd)));
+    pendingUrls(cwd, sid).length === 0 ? ok('已抓过的视频不再重复抓（pendingUrls=0）') : bad('pendingUrls 没过滤已抓的：' + JSON.stringify(pendingUrls(cwd, sid)));
 
     // 再点一次通过审核：不重复抓
-    approve(cwd);
+    approve(S.outRoot(cwd, sid));
     startAdvance(cwd, sid, { runFn2: fake });
     await waitAdvance(sid);
     calls.length === 1 ? ok('再次通过审核不会重复抓已抓过的视频（Fn2 只跑了 1 次）') : bad('重复推进了 Fn2：' + calls.length + ' 次');
@@ -132,12 +132,12 @@ try {
 
   // ── 3. 评论复核审核关 → 不在那里停 ──────────────────────────────────
   {
-    const { cwd } = setup('off', [U1]);
     const sid = 'session-advance-off';
-    approve(cwd);
+    const { cwd } = setup('off', [U1], sid);
+    approve(S.outRoot(cwd, sid));
     S.writeFlow(cwd, sid, { nodes: { classify: { enabled: false } } });
     startAdvance(cwd, sid, {
-      runFn2: async (c) => { writeClassify(c, 'v1', U1.id, [ROW1]); return { code: 0, ok: true, succeeded: 1, failed: 0 }; },
+      runFn2: async (c, s) => { writeClassify(S.outRoot(c, s), 'v1', U1.id, [ROW1]); return { code: 0, ok: true, succeeded: 1, failed: 0 }; },
     });
     await waitAdvance(sid);
     const st = flowRunState(cwd, sid);
@@ -149,9 +149,9 @@ try {
 
   // ── 4. Fn2 失败 ───────────────────────────────────────────────────────
   {
-    const { cwd } = setup('fail', [U1]);
     const sid = 'session-advance-fail';
-    approve(cwd);
+    const { cwd } = setup('fail', [U1], sid);
+    approve(S.outRoot(cwd, sid));
     let calls = 0;
     startAdvance(cwd, sid, { runFn2: async () => { calls += 1; return { code: 2, ok: false, succeeded: 0, failed: 0, error: 'urls-file 不存在' }; } });
     await waitAdvance(sid);
@@ -167,25 +167,25 @@ try {
 
   // ── 5. Fn2 部分失败 ───────────────────────────────────────────────────
   {
-    const { cwd } = setup('partial', [U1, U2]);
     const sid = 'session-advance-partial';
-    approve(cwd);
+    const { cwd } = setup('partial', [U1, U2], sid);
+    approve(S.outRoot(cwd, sid));
     startAdvance(cwd, sid, {
-      runFn2: async (c, s, urls) => { writeClassify(c, 'v1', U1.id, [ROW1]); return { code: 1, ok: false, succeeded: 1, failed: 1 }; },
+      runFn2: async (c, s, urls) => { writeClassify(S.outRoot(c, s), 'v1', U1.id, [ROW1]); return { code: 1, ok: false, succeeded: 1, failed: 1 }; },
     });
     await waitAdvance(sid);
     const st = flowRunState(cwd, sid);
     st.status === 'waiting_review' && /Fn2 有 1 个视频失败/.test(st.message) ? ok('Fn2 部分失败：停在评论复核并说明失败数（' + st.message + '）') : bad('部分失败状态不对：' + JSON.stringify(st));
-    pendingUrls(cwd).length === 1 && pendingUrls(cwd)[0] === U2.url ? ok('失败的视频留在待抓列表里（可再推进）') : bad('待抓列表不对：' + JSON.stringify(pendingUrls(cwd)));
+    pendingUrls(cwd, sid).length === 1 && pendingUrls(cwd, sid)[0] === U2.url ? ok('失败的视频留在待抓列表里（可再推进）') : bad('待抓列表不对：' + JSON.stringify(pendingUrls(cwd, sid)));
   }
 
   // ── 6. 轮询自愈：闸门已通过、推进还没开始过 ───────────────────────────
   {
-    const { cwd } = setup('heal', [U1]);
     const sid = 'session-advance-heal';
-    approve(cwd);
+    const { cwd } = setup('heal', [U1], sid);
+    approve(S.outRoot(cwd, sid));
     let calls = 0;
-    const fake = async (c) => { calls += 1; writeClassify(c, 'v1', U1.id, [ROW1]); return { code: 0, ok: true, succeeded: 1, failed: 0 }; };
+    const fake = async (c, s) => { calls += 1; writeClassify(S.outRoot(c, s), 'v1', U1.id, [ROW1]); return { code: 0, ok: true, succeeded: 1, failed: 0 }; };
     ensureAdvance(cwd, sid, { runFn2: fake });
     await waitAdvance(sid);
     calls === 1 && flowRunState(cwd, sid).status === 'waiting_review'
@@ -195,8 +195,8 @@ try {
 
   // ── 7. runFn2：进度解析（阶段/细动作/日志/PID）+ 参数 ───────────────────
   {
-    const { cwd } = setup('parse', [U1, U2]);
     const sid = 'session-advance-parse';
+    const { cwd } = setup('parse', [U1, U2], sid);
     const seen = [];
     const spawnArgs = [];
     const fakeSpawn = (cmd, argv) => {
@@ -244,8 +244,8 @@ try {
   }
   // ── 8. 下一步：视频筛选待审 → 拒绝 ────────────────────────────────
   {
-    const { cwd } = setup('manual-gate', [U1]);
     const sid = 'session-advance-manual-gate';
+    const { cwd } = setup('manual-gate', [U1], sid);
     let calls = 0;
     const out = manualAdvance(cwd, sid, { runFn2: async () => { calls += 1; return { code: 0, ok: true, succeeded: 1, failed: 0 }; } });
     out.ok === false && out.code === 'video_gate' && /视频筛选/.test(out.error) && calls === 0 && flowRunState(cwd, sid).status === 'idle'
@@ -255,15 +255,15 @@ try {
 
   // ── 9. 下一步：通过审核但自动推进没跑 → 点按钮开始 ────────────────
   {
-    const { cwd } = setup('manual-main', [U1, U2]);
     const sid = 'session-advance-manual-main';
-    approve(cwd);
+    const { cwd } = setup('manual-main', [U1, U2], sid);
+    approve(S.outRoot(cwd, sid));
     let calls = [];
     const fake = async (c, s, urls, onProgress) => {
       calls.push(urls.slice());
       onProgress && onProgress({ total: urls.length, done: 0, current: 1 });
-      writeClassify(c, 'v1', U1.id, [ROW1]);
-      writeClassify(c, 'v2', U2.id, [ROW2]);
+      writeClassify(S.outRoot(c, s), 'v1', U1.id, [ROW1]);
+      writeClassify(S.outRoot(c, s), 'v2', U2.id, [ROW2]);
       return { code: 0, ok: true, succeeded: urls.length, failed: 0 };
     };
     const out = manualAdvance(cwd, sid, { runFn2: fake });
@@ -287,23 +287,23 @@ try {
 
   // ── 10. 下一步：落盘 running（宿主重启中断）→ 续跑只抓没抓过的 ────
   {
-    const { cwd } = setup('manual-interrupt', [U1, U2]);
     const sid = 'session-advance-manual-interrupt';
-    approve(cwd);
+    const { cwd } = setup('manual-interrupt', [U1, U2], sid);
+    approve(S.outRoot(cwd, sid));
     const dir = path.join(S.sessionDir(cwd, sid), 'flow');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({
       status: 'running', node: 'fetch', message: 'Fn2 抓评论并分类：1/2 个视频',
       startedAt: '2026-12-30T00:00:00Z', updatedAt: '2026-12-30T00:00:01Z', done: 1, total: 2,
     }));
-    writeClassify(cwd, 'v1', U1.id, [ROW1]);
+    writeClassify(S.outRoot(cwd, sid), 'v1', U1.id, [ROW1]);
     const interrupted = flowRunState(cwd, sid);
     interrupted.status === 'error' && /中断/.test(interrupted.error)
       ? ok('宿主重启后：落盘的 running 显示为「已中断」')
       : bad('中断状态识别不对：' + JSON.stringify(interrupted));
     let urls = null;
     const out = manualAdvance(cwd, sid, {
-      runFn2: async (c, s, u) => { urls = u.slice(); writeClassify(c, 'v2', U2.id, [ROW2]); return { code: 0, ok: true, succeeded: 1, failed: 0 }; },
+      runFn2: async (c, s, u) => { urls = u.slice(); writeClassify(S.outRoot(c, s), 'v2', U2.id, [ROW2]); return { code: 0, ok: true, succeeded: 1, failed: 0 }; },
     });
     await waitAdvance(sid);
     out.ok === true && urls && urls.length === 1 && urls[0] === U2.url
@@ -314,14 +314,14 @@ try {
 
   // ── 11. 下一步：Fn2 失败后重试成功 ────────────────────────────────
   {
-    const { cwd } = setup('manual-retry', [U1]);
     const sid = 'session-advance-manual-retry';
-    approve(cwd);
+    const { cwd } = setup('manual-retry', [U1], sid);
+    approve(S.outRoot(cwd, sid));
     let n = 0;
-    const fake = async (c) => {
+    const fake = async (c, s) => {
       n += 1;
       if (n === 1) return { code: 2, ok: false, succeeded: 0, failed: 0, error: 'urls-file 不存在' };
-      writeClassify(c, 'v1', U1.id, [ROW1]);
+      writeClassify(S.outRoot(c, s), 'v1', U1.id, [ROW1]);
       return { code: 0, ok: true, succeeded: 1, failed: 0 };
     };
     startAdvance(cwd, sid, { runFn2: fake });
@@ -336,12 +336,12 @@ try {
 
   // ── 12. 下一步：评论复核已通过、没有待抓 → 继续推进到最后一步 ────
   {
-    const { cwd } = setup('manual-continue', [U1]);
     const sid = 'session-advance-manual-continue';
-    approve(cwd);
-    startAdvance(cwd, sid, { runFn2: async (c) => { writeClassify(c, 'v1', U1.id, [ROW1]); return { code: 0, ok: true, succeeded: 1, failed: 0 }; } });
+    const { cwd } = setup('manual-continue', [U1], sid);
+    approve(S.outRoot(cwd, sid));
+    startAdvance(cwd, sid, { runFn2: async (c, s) => { writeClassify(S.outRoot(c, s), 'v1', U1.id, [ROW1]); return { code: 0, ok: true, succeeded: 1, failed: 0 }; } });
     await waitAdvance(sid);
-    const rdir = path.join(cwd, '产出', '_state', 'reviews', 'classify');
+    const rdir = path.join(S.outRoot(cwd, sid), '_state', 'reviews', 'classify');
     const qfile = fs.readdirSync(rdir).find((f) => f.endsWith('.queue.json'));
     const stamp = qfile.replace(/\.queue\.json$/, '');
     const queue = JSON.parse(fs.readFileSync(path.join(rdir, qfile), 'utf8'));
@@ -358,9 +358,9 @@ try {
 
   // ── 13. 实时进度：PID、当前视频、阶段、细动作、日志写入状态并落盘 ──
   {
-    const { cwd } = setup('progress', [U1, U2]);
     const sid = 'session-advance-progress';
-    approve(cwd);
+    const { cwd } = setup('progress', [U1, U2], sid);
+    approve(S.outRoot(cwd, sid));
     let release;
     const gate = new Promise((r) => { release = r; });
     const fake = async (c, s, urls, onProgress) => {
@@ -370,8 +370,8 @@ try {
       onProgress({ type: 'detail', detail: '抓取回复 10/100' });
       onProgress({ type: 'log', line: '[douyin] 回复进度 10 / 100' });
       await gate;
-      writeClassify(c, 'v1', U1.id, [ROW1]);
-      writeClassify(c, 'v2', U2.id, [ROW2]);
+      writeClassify(S.outRoot(c, s), 'v1', U1.id, [ROW1]);
+      writeClassify(S.outRoot(c, s), 'v2', U2.id, [ROW2]);
       return { code: 0, ok: true, succeeded: urls.length, failed: 0 };
     };
     startAdvance(cwd, sid, { runFn2: fake });
@@ -395,9 +395,9 @@ try {
 
   // ── 14. 中断原因：落盘 running 但进程已死 / 进程还活着 ──────────────
   {
-    const { cwd } = setup('interrupt-why', [U1]);
     const sid = 'session-advance-interrupt-why';
-    approve(cwd);
+    const { cwd } = setup('interrupt-why', [U1], sid);
+    approve(S.outRoot(cwd, sid));
     const dir = path.join(S.sessionDir(cwd, sid), 'flow');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({
@@ -424,15 +424,15 @@ try {
 
   // ── 15. 后台浏览器：默认 --headless；登录态不可用时自动改用最小化窗口重试 ──
   {
-    const { cwd } = setup('bg', [U1]);
     const sid = 'session-advance-bg';
-    approve(cwd);
+    const { cwd } = setup('bg', [U1], sid);
+    approve(S.outRoot(cwd, sid));
     const opts = [];
     let calls = 0;
     const fake = async (c, s, urls, onProgress, sp, o) => {
       calls += 1; opts.push(o || {});
       if (calls === 1) return { code: 2, ok: false, succeeded: 0, failed: 0, error: '后台无窗口模式下未检测到登录态：需要重新扫码登录' };
-      writeClassify(c, 'v1', U1.id, [ROW1]);
+      writeClassify(S.outRoot(c, s), 'v1', U1.id, [ROW1]);
       return { code: 0, ok: true, succeeded: 1, failed: 0 };
     };
     startAdvance(cwd, sid, { runFn2: fake });

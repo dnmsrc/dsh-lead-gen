@@ -11,9 +11,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as S from '../lib/store.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const findDir = path.join(ROOT, '产出', '_state', 'find');
+// 产物按会话隔离：必须指定会话（--session 或环境变量 DSH_SESSION_ID）
+const sidArg = process.argv.indexOf('--session');
+const SID = (sidArg > 0 && process.argv[sidArg + 1]) || process.env.DSH_SESSION_ID || '';
+if (!S.isValidSessionId(SID)) { console.error('缺少会话 ID：--session <id> 或环境变量 DSH_SESSION_ID'); process.exit(1); }
+const OUT = S.outRoot(ROOT, SID);
+const findDir = path.join(OUT, '_state', 'find');
 const files = fs.readdirSync(findDir).filter((f) => f.endsWith('.json')).sort();
 if (!files.length) { console.error('没有 Fn1 产物'); process.exit(1); }
 const batch = files[files.length - 1].replace(/\.json$/, '').split('.')[0];
@@ -66,7 +72,7 @@ for (const f of batchFiles) {
   });
   const keep = items.filter((x) => x.keep).sort((a, b) => (b.score - a.score) || (b.cmt - a.cmt));
   const drop = items.filter((x) => !x.keep);
-  const suggestFile = path.join(ROOT, '产出', '_state', 'reviews', 'fn1', f.replace(/\.json$/, '.ai-suggest.json'));
+  const suggestFile = path.join(OUT, '_state', 'reviews', 'fn1', f.replace(/\.json$/, '.ai-suggest.json'));
   fs.writeFileSync(suggestFile, JSON.stringify({
     stamp: f.replace(/\.json$/, ''), goalId, goalText: j.goalText, reviewedBy: 'agent', note: 'AI 预筛建议（仅标题/标签/关键词），不是人工审核结论，未生效',
     items: items.map((x) => ({ i: x.i, keep: x.keep, score: x.score, why: x.why })),
@@ -95,5 +101,5 @@ const md = [
   '> 人工审核：逐条点开视频，确认评论区里有没有目标行业、有转行想法的人。',
   '',
 ].join('\n') + '\n' + sections.join('\n') + '\n';
-fs.writeFileSync(path.join(ROOT, '产出', '人工审核清单.md'), md, 'utf8');
-console.log(JSON.stringify({ batch, goals, sheet: path.join(ROOT, '产出', '人工审核清单.md') }, null, 2));
+fs.writeFileSync(path.join(OUT, '人工审核清单.md'), md, 'utf8');
+console.log(JSON.stringify({ batch, goals, sheet: path.join(OUT, '人工审核清单.md') }, null, 2));

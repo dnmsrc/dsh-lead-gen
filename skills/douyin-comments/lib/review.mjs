@@ -28,7 +28,8 @@ const DEFAULT_CFG = {
 export const MODES = ['off', 'ai', 'manual', 'both'];
 
 export function loadReviewConfig(file) {
-  const f = file || path.join(PKG_DIR, 'profiles', 'review.json');
+  // 优先级：显式参数 > 会话级配置（宿主通过 LEADGEN_REVIEW_CONFIG 传入）> 内置默认
+  const f = file || process.env.LEADGEN_REVIEW_CONFIG || path.join(PKG_DIR, 'profiles', 'review.json');
   let j = {};
   try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { j = {}; }
   const out = { ...DEFAULT_CFG, ...j };

@@ -27,7 +27,8 @@ function rmrf(p) {
   fs.rmSync(p, { recursive: true, force: true });
 }
 
-const outDir = path.join(ROOT, '产出');
+// 只清当前会话自己的产出（不再动工作区级共享目录）
+const outDir = S.outRoot(ROOT, SID);
 const existed = fs.existsSync(outDir);
 rmrf(outDir);
 fs.mkdirSync(outDir, { recursive: true });

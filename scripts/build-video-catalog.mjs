@@ -16,9 +16,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildWorkbook } from '../skills/douyin-comments/lib/xlsx.mjs';
+import * as S from '../lib/store.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const findDir = path.join(ROOT, '产出', '_state', 'find');
+// 产物按会话隔离：必须指定会话（--session 或环境变量 DSH_SESSION_ID）
+const sidArg = process.argv.indexOf('--session');
+const SID = (sidArg > 0 && process.argv[sidArg + 1]) || process.env.DSH_SESSION_ID || '';
+if (!S.isValidSessionId(SID)) { console.error('缺少会话 ID：--session <id> 或环境变量 DSH_SESSION_ID'); process.exit(1); }
+const OUT = S.outRoot(ROOT, SID);
+const findDir = path.join(OUT, '_state', 'find');
 const files = fs.readdirSync(findDir).filter((f) => f.endsWith('.json')).sort();
 if (!files.length) { console.error('没有 Fn1 产物'); process.exit(1); }
 const batch = files[files.length - 1].replace(/\.json$/, '').split('.')[0];
@@ -44,7 +50,7 @@ for (const f of batchFiles) {
   const goalId = j.goalId || f.replace(/\.json$/, '');
   let suggest = {};
   try {
-    const s = JSON.parse(fs.readFileSync(path.join(ROOT, '产出', '_state', 'reviews', 'fn1', f.replace(/\.json$/, '.ai-suggest.json')), 'utf8'));
+    const s = JSON.parse(fs.readFileSync(path.join(OUT, '_state', 'reviews', 'fn1', f.replace(/\.json$/, '.ai-suggest.json')), 'utf8'));
     for (const it of s.items || []) suggest[it.i] = it;
   } catch (e) { /* 还没有 AI 预筛 */ }
   const rows = (j.videos || []).map((v, idx) => {
@@ -82,7 +88,7 @@ for (const g of goals) {
     widths, wrapCols: [3, 10],
   });
 }
-fs.writeFileSync(path.join(ROOT, '产出', '视频目录.xlsx'), buildWorkbook(sheets));
+fs.writeFileSync(path.join(OUT, '视频目录.xlsx'), buildWorkbook(sheets));
 
 const md = [];
 md.push('# 视频目录（Fn1 搜索候选 · 批次 ' + batch + '）');
@@ -113,6 +119,6 @@ for (const g of goals) {
   }
   md.push('');
 }
-fs.writeFileSync(path.join(ROOT, '产出', '视频目录.md'), md.join('\n'), 'utf8');
+fs.writeFileSync(path.join(OUT, '视频目录.md'), md.join('\n'), 'utf8');
 
-console.log(JSON.stringify({ batch, goals: goals.map((g) => ({ goalId: g.goalId, goalText: g.goalText, total: g.total, complete: g.complete })), totalVideos: allRows.length, xlsx: path.join(ROOT, '产出', '视频目录.xlsx'), md: path.join(ROOT, '产出', '视频目录.md') }, null, 2));
+console.log(JSON.stringify({ batch, goals: goals.map((g) => ({ goalId: g.goalId, goalText: g.goalText, total: g.total, complete: g.complete })), totalVideos: allRows.length, xlsx: path.join(OUT, '视频目录.xlsx'), md: path.join(OUT, '视频目录.md') }, null, 2));

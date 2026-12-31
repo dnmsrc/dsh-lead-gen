@@ -22,7 +22,8 @@ const bad = (m) => { fails.push(m); console.log('  FAIL ' + m); };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'leadgen-video-review-'));
 
 try {
-  const dir = path.join(tmp, '产出', '_state', 'reviews', 'fn1');
+  // tmp 现在就是「本会话的产出根」（outDir）；审核 / 闸门 / 回流都只认它
+  const dir = path.join(tmp, '_state', 'reviews', 'fn1');
   fs.mkdirSync(dir, { recursive: true });
   const stamp = '20261229120000.g1';
   const items = [
@@ -76,7 +77,7 @@ try {
   // 4. 人工审核回流：不通过理由 → feedback.json（按目标聚合）→ 下一轮示例
   const fbFile = path.join(dir, 'feedback.json');
   !fs.existsSync(fbFile) ? bad('feedback.json 没有生成') : ok('审核后自动生成 feedback.json');
-  const fb = readFeedback(path.join(tmp, '产出', '_state'));
+  const fb = readFeedback(path.join(tmp, '_state'));
   const key = '找到土木行业有转行想法的人';
   const g = fb.goals && fb.goals[key];
   g && g.reviewed === 3 && g.dropped === 1 && g.examples.length === 1 && g.examples[0].desc === '丙' && g.examples[0].why === '重复内容'
@@ -93,8 +94,8 @@ try {
   const g2 = fb2.goals[key];
   g2.examples.length === 2 && g2.dropped === 2 && g2.examples.some((e) => e.why === '只有行业词，没有转行诉求')
     ? ok('逐条审核后 feedback.json 自动刷新（新→旧保留两条理由）') : bad('逐条审核后 feedback.json 没刷新：' + JSON.stringify(g2));
-  writeFeedback(path.join(tmp, '产出', '_state'));
-  buildFeedback(path.join(tmp, '产出', '_state')).total.dropped === 2 ? ok('buildFeedback / writeFeedback 可重复调用') : bad('buildFeedback 结果不稳定');
+  writeFeedback(path.join(tmp, '_state'));
+  buildFeedback(path.join(tmp, '_state')).total.dropped === 2 ? ok('buildFeedback / writeFeedback 可重复调用') : bad('buildFeedback 结果不稳定');
   // learn 建议也带出人工不通过的理由（不再只看标题词频）
   const q3 = JSON.parse(fs.readFileSync(path.join(dir, stamp + '.queue.json'), 'utf8'));
   const r3 = JSON.parse(fs.readFileSync(path.join(dir, stamp + '.result.json'), 'utf8'));
