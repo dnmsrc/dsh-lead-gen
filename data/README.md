@@ -1,0 +1,108 @@
+# 数据中台（`data/`）
+
+> 状态：**v1 骨架**——第 1 步「建库 + 导入现有数据 + 对账校验」已完成，抓取流程尚未对接。
+> 本目录只管数据中台，不涉及评测中台（`eval/`）与安全风控中心（`security/`）。
+
+## 定位
+
+把散落在各视频 JSON 里的评论与资料，变成**统一、可校验、可增量、可追溯**的数据资产：
+
+```
+原始 JSON（产出/，本地保留） → 事实层（video / comment / user_profile）
+                                   ├─→ 视频评论集合（按视频，规则判定 → 回复）
+                                   └─→ 线索池（按用户聚合档案 + 证据 + 后续 AI 分析）
+```
+
+两套业务共用同一份事实，各自独立：评论集合以视频为单位；线索池以用户为主键、跨视频聚合。
+
+## 目录结构
+
+```
+data/                          代码与文档（入库，随项目线上维护）
+├── README.md
+├── schema/001_init.sql        建表语句（SQLite）
+├── lib/paths.mjs              路径约定（代码根 / 工作区 / 会话）
+├── lib/db.mjs                 连接、事务（支持嵌套）
+├── lib/importer.mjs           导入器（幂等）+ 线索池初始版本重建
+├── lib/verifier.mjs           对账校验与完整性判定
+├── scripts/import.mjs         导入入口
+├── scripts/verify.mjs         对账入口
+└── tests/selftest.mjs         自测（幂等、去重、完整性、会话隔离）
+```
+
+运行期数据**不在本目录**，跟着工作区走：
+
+```
+<工作区>/.leadgen/sessions/<会话ID>/datahub/
+├── datahub.db                 SQLite（+ -wal / -shm）
+└── reports/                   import-*.json / verify-*.json
+```
+
+## 路径约定（硬规则）
+
+| 项 | 规则 |
+|---|---|
+| 代码根 | 本仓库 `data/`，只用于加载 schema 与代码 |
+| 运行期根 | `<工作区>/.leadgen/sessions/<会话ID>/datahub/` |
+| 工作区解析 | `--workspace` > `DSH_WORKSPACE` > 从当前目录向上找仓库根标记 > 代码所在仓库根 |
+| 会话 ID | `--session` > `DSH_SESSION_ID`（校验 `[A-Za-z0-9_-]{1,64}`） |
+| 禁止 | 从插件安装目录、`import.meta.url` 推导数据路径；在 `data/` 里写运行期文件 |
+
+同一工作区开多个会话 → 各自一个库文件，互不读写；工作区换盘/换目录，数据随之迁移；插件重装不影响数据。
+
+## 表结构（v1）
+
+| 表 / 视图 | 层 | 说明 |
+|---|---|---|
+| `video` | 事实 | 视频元信息与本次导入统计 |
+| `comment` | 事实 | 评论与回复，`cid` 主键；`is_top`、`root_cid`、`parent_cid`、`level` 区分层级 |
+| `user_profile` | 事实 | 用户资料，`user_id` 主键；`fetch_status` 为 `ok` / `error` |
+| `comment_classification` | 业务状态 | 规则判定结果，按 `(cid, version)` 保存，可多版本 |
+| `lead_profile` | 派生 | 线索池用户档案：最高评级、类别计数、评论数、活跃视频数、后续 AI 字段 |
+| `lead_evidence` | 派生 | 用户 × 评论证据，保证结论可追溯 |
+| `video_fetch_state` | 状态 | 每个视频的完整性判定与说明，由 `verify` 写入 |
+| `analysis_run` | 审计 | 导入 / 规则 / AI 运行记录 |
+| `meta` | 元信息 | `schema_version` 等 |
+| `v_user_video` | 视图 | 用户 × 视频出现关系（从评论事实直接聚合） |
+
+约定：事实层按主键幂等 upsert、不物理删除；业务状态与事实分开；派生层可重算，不覆盖事实。
+
+## 完整性判定（`verify`）
+
+- 一级评论：实抓数 ≥ 上报 `topCount`
+- 回复：实抓数 ≥ 所有一级评论 `reply_total` 之和
+- 两者同时满足为 `complete`，否则为 `partial`
+- 另报告：原始重复条目、缺作者 ID、孤儿回复、楼层回复未抓全、资料失败数
+
+## 运行
+
+需要 Node ≥ 22.5（本项目 Node 24 自带 `node:sqlite`，无第三方依赖）。
+
+```bash
+node data/tests/selftest.mjs     # 自测
+node data/scripts/import.mjs     # 导入 产出/ 下各视频最新一份原始 JSON + 分类结果
+node data/scripts/verify.mjs     # 对账并写入 video_fetch_state
+```
+
+可选参数：`--workspace <路径>`、`--session <会话ID>`、`--out <产出目录>`（import）、`--no-classify`（import）、`--json`。
+
+## 第 1 步实测结果（2026-12-31，当前会话）
+
+- 导入 5 个视频：原始条目 23935 条 → 去重后 **20901** 条评论（去重 3034 条），与现有分类结果 20901 行**完全匹配**
+- 线索池初始版本：**19091** 个用户档案、20901 条证据（最高评级分布：S 2390 / A 825 / B 43 / C 14897 / X 936）
+- 用户资料：ok 1067 / error 40
+- 5 个视频按严格口径**全部为 partial**（回复缺失），具体缺口见 `verify` 报告
+
+## 数据与隐私
+
+- **不入库**：`.leadgen/`（库文件、报告、登录态等，已在根 `.gitignore`）、`产出/`（原始 JSON、Excel）
+- **入库**：本目录的代码、schema、测试、文档
+- 新电脑复刻：`git clone` 仓库 → 得到全部代码与 schema → 首次运行自动创建会话库目录；评论与资料不随仓库迁移，需重新抓取或另行拷贝
+
+## 后续路线（未做）
+
+1. 抓取流程对接：多视频并行 + 资料异步队列 + 抓完一个视频即入该视频评论集合
+2. 增量：老视频回扫新评论、回复补齐、资料按 TTL 刷新
+3. 服务接口：回复流程、线索分析、AI 分析统一从库取数
+4. AI 分析：写入 `lead_profile.summary/tags/ai_analysis`，记录 `analysis_run`，可重跑可对比
+5. schema 迁移机制
